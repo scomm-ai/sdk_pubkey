@@ -70,8 +70,7 @@ Map<String, StatusStamp> statusStamps(VaultPayload payload) {
     if (e.id != statusClockExtensionId || e.data is! Map) continue;
     return {
       for (final entry in (e.data as Map).entries)
-        if (StatusStamp.fromJson(entry.value) case final stamp?)
-          '${entry.key}': stamp,
+        '${entry.key}': ?StatusStamp.fromJson(entry.value),
     };
   }
   return {};

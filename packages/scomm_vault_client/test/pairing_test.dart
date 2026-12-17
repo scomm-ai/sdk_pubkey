@@ -73,7 +73,7 @@ void main() {
     VaultHostBinding bind() => VaultHostBinding(
           host: host,
           identityId: identityId,
-          authorize: (_, __) async => VaultAuthorization.device('test'),
+          authorize: (_, _) async => VaultAuthorization.device('test'),
         );
 
     setUp(() async {

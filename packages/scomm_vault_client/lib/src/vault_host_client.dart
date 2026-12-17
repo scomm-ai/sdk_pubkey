@@ -245,7 +245,7 @@ class VaultHostClient {
           identityId: identityId,
           container: container,
         ),
-        if (licenseDeviceId != null) 'license_device_id': licenseDeviceId,
+        'license_device_id': ?licenseDeviceId,
       });
 
   /// `POST /v1/mutate` with an envelope from [MskSigner.envelope].

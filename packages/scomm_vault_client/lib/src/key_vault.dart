@@ -1320,8 +1320,9 @@ Future<void> verifyRecordSignature(
 
 Map<String, dynamic> _extensionData(VaultPayload payload, String id) {
   for (final e in payload.extensions) {
-    if (e.id == id && e.data is Map)
+    if (e.id == id && e.data is Map) {
       return Map<String, dynamic>.from(e.data as Map);
+    }
   }
   return <String, dynamic>{};
 }

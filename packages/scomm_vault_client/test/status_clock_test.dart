@@ -21,7 +21,7 @@ void main() {
   VaultHostBinding bind() => VaultHostBinding(
         host: host,
         identityId: identityId,
-        authorize: (_, __) async => VaultAuthorization.device('test'),
+        authorize: (_, _) async => VaultAuthorization.device('test'),
       );
 
   Future<({KeyVault laptop, KeyVault phone, String id})> twoDevices() async {

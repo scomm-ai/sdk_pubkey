@@ -1,6 +1,5 @@
 import 'openssl_ckvf.dart';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:ckvf/ckvf.dart';
