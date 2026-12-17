@@ -9,8 +9,11 @@ import 'errors.dart';
 import 'host_pepper_oprf.dart';
 import 'local_vault_store.dart';
 import 'signing.dart';
+import 'status_clock.dart';
 import 'vault_host_client.dart';
 import 'vault_sync.dart';
+
+export 'status_clock.dart';
 
 /// App metadata for devices, by `slot_id` of their device slot.
 const String devicesExtensionId = 'priv:scomm.devices';
@@ -109,6 +112,9 @@ class KeyVault {
 
   /// Conflicts from the last [pull], [push], or [sync].
   List<MergeConflict> lastConflicts = const [];
+
+  /// Milliseconds since the Unix epoch, for status stamps. Tests replace it.
+  int Function() nowMs = () => DateTime.now().millisecondsSinceEpoch;
 
   bool get isOpen => _vault != null;
 
@@ -320,8 +326,12 @@ class KeyVault {
   // -------------------------------------------------------------------------
   // Keys.
 
-  /// Imports a private key, or updates [meta] when it is already present.
-  /// Returns its `absolute_key_id`.
+  /// Imports a private key and returns its `absolute_key_id`.
+  ///
+  /// A key the vault already holds keeps its private key and its status;
+  /// [meta] only adds fields it does not have yet (key lifecycle profile
+  /// §4.1: imports never change an existing key). [status] applies to a new
+  /// key only and writes no status stamp.
   Future<String> importKey({
     required String family,
     required String encoding,
@@ -344,6 +354,7 @@ class KeyVault {
     late String id;
     await commit((v) async {
       var next = v;
+      var existed = false;
       try {
         next = await importPrivateKey(v,
             crypto: crypto,
@@ -357,6 +368,7 @@ class KeyVault {
         id = next.payload.keys.last.absoluteKeyId;
       } on CkvfException catch (e) {
         if (e.code != 'ERR_KEY_ID') rethrow;
+        existed = true;
         final ids = await keyIds(
           encoding == 'openpgp-tsk'
               ? canonicalOpenPgpPublicKey(publicKey, privateKey)
@@ -365,12 +377,19 @@ class KeyVault {
         );
         id = ids.absoluteKeyId;
       }
-      if (status == 'retired' && getKey(next, id)?.status == 'active') {
-        next = await retireKey(next, crypto, id);
-      } else if (status == 'revoked' && getKey(next, id)?.status != 'revoked') {
-        next = await revokeKey(next, crypto, id);
+      if (!existed) {
+        if (status == 'retired' && getKey(next, id)?.status == 'active') {
+          next = await retireKey(next, crypto, id);
+        } else if (status == 'revoked' &&
+            getKey(next, id)?.status != 'revoked') {
+          next = await revokeKey(next, crypto, id);
+        }
       }
-      if (meta != null) next = await _setMeta(next, id, meta);
+      if (meta != null) {
+        next = existed
+            ? await _addMissingMeta(next, id, meta)
+            : await _setMeta(next, id, meta);
+      }
       return next;
     }, push: push);
     return id;
@@ -379,11 +398,77 @@ class KeyVault {
   Future<void> setKeyMeta(String absoluteKeyId, Map<String, dynamic> meta) =>
       commit((v) => _setMeta(v, absoluteKeyId, meta));
 
-  Future<void> retire(String absoluteKeyId) =>
-      commit((v) => retireKey(v, crypto, absoluteKeyId));
+  /// Retires the key and stamps the change (key lifecycle profile §4.1).
+  Future<void> retire(String absoluteKeyId) => commit((v) async =>
+      _stamp(await retireKey(v, crypto, absoluteKeyId), absoluteKeyId));
 
-  Future<void> revoke(String absoluteKeyId) =>
-      commit((v) => revokeKey(v, crypto, absoluteKeyId));
+  /// Revokes the key and stamps the change. Revocation is terminal.
+  Future<void> revoke(String absoluteKeyId) => commit((v) async =>
+      _stamp(await revokeKey(v, crypto, absoluteKeyId), absoluteKeyId));
+
+  /// Puts a retired key back in use and stamps the change, so a merge with
+  /// an older retired copy keeps it active. A revoked or compromised key is
+  /// refused with `key_revoked`.
+  Future<void> reactivate(String absoluteKeyId) => commit((v) async {
+        final key = getKey(v, absoluteKeyId);
+        if (key == null) {
+          throw VaultClientException(
+              'key_not_found', 'no key $absoluteKeyId');
+        }
+        if (isTerminalStatus(key.status)) {
+          throw VaultClientException(
+              'key_revoked', 'key $absoluteKeyId is ${key.status}');
+        }
+        if (key.status == 'active') return v;
+        final payload = v.payload;
+        final next = VaultPayload(
+          identity: payload.identity,
+          msk: payload.msk,
+          keys: [
+            for (final k in payload.keys)
+              if (k.absoluteKeyId == absoluteKeyId)
+                k.copyWith(status: 'active')
+              else
+                k,
+          ],
+          preferredKeys: payload.preferredKeys,
+          metadata: VaultMetadata(
+            createdAt: payload.metadata.createdAt,
+            updatedAt: rfc3339(),
+          ),
+          tombstones: payload.tombstones,
+          extensions: payload.extensions,
+          criticalExtensions: payload.criticalExtensions,
+        );
+        final rechained = await rechain(
+          UnlockedVault(container: v.container, payload: next, vek: v.vek),
+          crypto,
+          generation: v.container.generation + 1,
+          previousGenerationHash: v.container.generationHash,
+        );
+        return _stamp(rechained, absoluteKeyId);
+      });
+
+  /// [v] with a status stamp for [absoluteKeyId]'s current status.
+  Future<UnlockedVault> _stamp(UnlockedVault v, String absoluteKeyId) async {
+    final key = getKey(v, absoluteKeyId);
+    if (key == null) return v;
+    final deviceId = await store.read(LocalVaultKeys.deviceSlotId) ?? '';
+    final stamp = nextStatusStamp(
+      v.payload,
+      status: key.status,
+      deviceId: deviceId,
+      nowMs: nowMs(),
+    );
+    final data = _extensionData(v.payload, statusClockExtensionId)
+      ..[absoluteKeyId] = stamp.toJson();
+    return updateExtensions(v, crypto,
+        _replaceExtension(v.payload.extensions, statusClockExtensionId, data));
+  }
+
+  /// The status stamp for [absoluteKeyId], or null.
+  StatusStamp? statusStamp(String absoluteKeyId) =>
+      statusStamps(vault.payload)[absoluteKeyId];
 
   /// Destroys the private key; the public record and a tombstone remain.
   Future<void> deletePrivate(String absoluteKeyId,
@@ -407,7 +492,8 @@ class KeyVault {
         }
         var next = v;
         if (key.status == 'active') {
-          next = await retireKey(next, crypto, absoluteKeyId);
+          next = await _stamp(
+              await retireKey(next, crypto, absoluteKeyId), absoluteKeyId);
         }
         if (newPreferredId != null) {
           next = await setPreferredKey(next, crypto,
@@ -420,6 +506,25 @@ class KeyVault {
           String family, String purpose, String? absoluteKeyId) =>
       commit((v) => setPreferredKey(v, crypto,
           family: family, purpose: purpose, absoluteKeyId: absoluteKeyId));
+
+  /// Adds the fields of [meta] that [absoluteKeyId]'s metadata lacks. An
+  /// existing field is never replaced or removed.
+  Future<UnlockedVault> _addMissingMeta(
+    UnlockedVault v,
+    String absoluteKeyId,
+    Map<String, dynamic> meta,
+  ) async {
+    final raw = _extensionData(
+        v.payload, keyMetaExtensionId(absoluteKeyId))[absoluteKeyId];
+    final current = raw is Map ? Map<String, dynamic>.from(raw) : null;
+    if (current == null) return _setMeta(v, absoluteKeyId, meta);
+    final added = {
+      for (final e in meta.entries)
+        if (!current.containsKey(e.key)) e.key: e.value,
+    };
+    if (added.isEmpty) return v;
+    return _setMeta(v, absoluteKeyId, {...current, ...added});
+  }
 
   Future<UnlockedVault> _setMeta(
     UnlockedVault v,
@@ -1129,6 +1234,12 @@ class KeyVault {
       localPayload = _withExtensions(
           localPayload, _replaceExtension(localPayload.extensions, id, merged));
     }
+    // Key lifecycle profile §4.1: a later stamp decides between active and
+    // retired. Both sides carry the result, so the severity merge keeps it.
+    // Read from the unmerged sides: the union above made their stamps equal.
+    final resolution = resolveStatuses(head.payload, local.payload);
+    headPayload = applyStatusResolution(headPayload, resolution);
+    localPayload = applyStatusResolution(localPayload, resolution);
     return mergeOnto(
       UnlockedVault(
           container: head.container, payload: headPayload, vek: head.vek),

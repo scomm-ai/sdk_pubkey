@@ -82,7 +82,7 @@ void main() {
     expect(reopened.key(id)!.metadata, isEmpty);
   });
 
-  test('importing a present key updates metadata and status only', () async {
+  test('importing a present key only adds missing metadata', () async {
     final v = await newVault();
     final pair = await crypto.ed25519Generate();
     Future<String> put(Map<String, dynamic> meta, [String? status]) =>
@@ -97,11 +97,11 @@ void main() {
           status: status,
         );
     final a = await put({'v': 1});
-    final b = await put({'v': 2}, 'retired');
+    final b = await put({'v': 2, 'w': 3}, 'retired');
     expect(b, a);
     expect(v.keys, hasLength(1));
-    expect(v.keyMeta(a), {'v': 2});
-    expect(v.key(a)!.status, 'retired');
+    expect(v.keyMeta(a), {'v': 1, 'w': 3});
+    expect(v.key(a)!.status, 'active');
   });
 
   test('a local-only chain restarts at generation 1 on first push', () async {
