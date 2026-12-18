@@ -105,6 +105,10 @@ abstract final class OpenPgpAlgorithms {
   static const mldsa65Ed25519 = 'openpgp-mldsa65-ed25519';
   static const mlkem768X25519 = 'openpgp-mlkem768-x25519';
 
+  /// RFC 9980 "High" profile (v6 keys): ML-DSA-87+Ed448 / ML-KEM-1024+X448.
+  static const mldsa87Ed448 = 'openpgp-mldsa87-ed448';
+  static const mlkem1024X448 = 'openpgp-mlkem1024-x448';
+
   /// RFC 9980 public-key algorithm IDs.
   static const rfc9980MlDsa65Ed25519Id = 30;
   static const rfc9980MlKem768X25519Id = 35;
@@ -136,7 +140,10 @@ abstract final class OpenPgpAlgorithms {
   static bool isPqcCatalogName(String? name) {
     if (name == null || name.isEmpty) return false;
     final n = name.trim().toLowerCase();
-    return n == mldsa65Ed25519 || n == mlkem768X25519;
+    return n == mldsa65Ed25519 ||
+        n == mlkem768X25519 ||
+        n == mldsa87Ed448 ||
+        n == mlkem1024X448;
   }
 
   /// Discovery list. RFC 9980 names ship in every build; pass
@@ -149,6 +156,10 @@ abstract final class OpenPgpAlgorithms {
       ...classicalAdvertised,
       mldsa65Ed25519,
       mlkem768X25519,
+      // A client that leaves these out drops a High-only address's keys as
+      // unsupported, so it finds no key for that address.
+      mldsa87Ed448,
+      mlkem1024X448,
     ];
   }
 }

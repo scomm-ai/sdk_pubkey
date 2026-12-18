@@ -22,7 +22,49 @@ void main() {
       expect(names, containsAll(OpenPgpAlgorithms.classicalAdvertised));
       expect(names, contains(OpenPgpAlgorithms.mldsa65Ed25519));
       expect(names, contains(OpenPgpAlgorithms.mlkem768X25519));
+      expect(names, contains(OpenPgpAlgorithms.mldsa87Ed448));
+      expect(names, contains(OpenPgpAlgorithms.mlkem1024X448));
     });
+
+    test('High names count as PQC', () {
+      expect(OpenPgpAlgorithms.isPqcCatalogName('openpgp-mldsa87-ed448'), isTrue);
+      expect(OpenPgpAlgorithms.isPqcCatalogName('openpgp-mlkem1024-x448'), isTrue);
+      expect(OpenPgpRfc9980.isPqcCatalogName('openpgp-mlkem1024-x448'), isTrue);
+    });
+  });
+
+  // A mailbox whose only key is High was "no key" to every client: its key
+  // was not in the advertised list, so selection dropped it.
+  test('a High-only mailbox key is selected', () {
+    final client = createDiscoveryPubkeyClient(
+      crypto: opensslCrypto(),
+      readBaseUrl: 'https://pubkey.test',
+      writeBaseUrl: 'https://api.pubkey.test',
+    );
+    final capabilities = {
+      'families': {Families.pgp: client.pgpEngine.advertisedAlgorithms},
+    };
+    final high = {
+      'family': Families.pgp,
+      'algorithm': OpenPgpAlgorithms.mlkem1024X448,
+      'purpose': Purposes.encryption,
+      'key_id': 2,
+    };
+    final classic = {
+      'family': Families.pgp,
+      'algorithm': OpenPgpAlgorithms.cv25519,
+      'purpose': Purposes.encryption,
+      'key_id': 3,
+    };
+    expect(
+      selectBestArtifact([high], capabilities, null, Purposes.encryption),
+      high,
+    );
+    // Post-quantum still ranks before classical.
+    expect(
+      selectBestArtifact([classic, high], capabilities, null, Purposes.encryption),
+      high,
+    );
   });
 
   test('discovery client advertises PQC by default', () {

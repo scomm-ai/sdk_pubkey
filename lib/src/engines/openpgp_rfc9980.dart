@@ -5,12 +5,8 @@ import '../constants.dart';
 
 /// RFC 9980 OpenPGP PQC helpers (catalog names + conservative packet probes).
 abstract final class OpenPgpRfc9980 {
-  static bool isPqcCatalogName(String? name) {
-    if (name == null || name.isEmpty) return false;
-    final n = name.trim().toLowerCase();
-    return n == OpenPgpAlgorithms.mldsa65Ed25519 ||
-        n == OpenPgpAlgorithms.mlkem768X25519;
-  }
+  static bool isPqcCatalogName(String? name) =>
+      OpenPgpAlgorithms.isPqcCatalogName(name);
 
   /// True when [bytes] contain an RFC 9980 algorithm on a version this
   /// profile accepts. Algorithm 35 counts on version 4 or 6. Algorithms
