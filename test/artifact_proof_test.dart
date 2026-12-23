@@ -153,7 +153,7 @@ void main() {
           'public_material': encodeBase64Url(Uint8List(32)),
         },
         mskKey: msk,
-        openpgpPopSigner: (_) => Uint8List.fromList(List.filled(8, 1)),
+        openpgpPopSigner: (_) async => Uint8List.fromList(List.filled(8, 1)),
       );
       final sent =
           ((capturedBody!['payload'] as Map)['artifacts'] as List).first as Map;
