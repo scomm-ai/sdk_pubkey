@@ -25,3 +25,10 @@ packages/js/node_modules/
 # Rust
 /target/
 **/target/
+
+# Output of bin/pubkey_dev.dart and local arm requests
+/*.seed
+/msk-priv.pem
+/arm.json
+/challenge.json
+/response.json
