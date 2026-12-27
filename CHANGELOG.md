@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `PubkeyClient.getMe` and `getKeyLocation` read the mailbox's own data with a
+  signed GET (`Authorization: Scomm-MSK`) instead of `POST /v1/mutate`.
+
 ## 2.0.0
 
 - **BREAKING:** `secmail_pubkey_sdk` is discovery, mailer, keys, and MSK only.

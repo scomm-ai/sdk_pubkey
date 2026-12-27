@@ -30,6 +30,7 @@ abstract final class Operations {
   static const updatePreferences = 'update_preferences';
   static const getBestKey = 'get_best_key';
   static const getMe = 'get_me';
+  static const getKeyLocation = 'get_key_location';
   static const reportVaultCoverage = 'report_vault_coverage';
   static const authorizeDevice = 'authorize_device';
   static const revokeDevice = 'revoke_device';

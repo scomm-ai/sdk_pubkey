@@ -99,6 +99,77 @@ class PubkeyClient {
     );
   }
 
+  /// This mailbox's own keys and their status (`get_me`).
+  Future<dynamic> getMe({required String email, required KeyRef mskKey}) =>
+      _signedRead(
+        email: email,
+        operation: Operations.getMe,
+        path: '/v1/me',
+        mskKey: mskKey,
+      );
+
+  /// Which of the mailbox's devices holds [keyId] (`get_key_location`).
+  Future<dynamic> getKeyLocation({
+    required String email,
+    required String keyId,
+    required KeyRef mskKey,
+  }) =>
+      _signedRead(
+        email: email,
+        operation: Operations.getKeyLocation,
+        path: '/v1/keys/location',
+        query: {'key_id': keyId},
+        mskKey: mskKey,
+      );
+
+  /// A read only the mailbox's owner may make: a GET without a body, signed
+  /// over the same bytes as [mutate]. The signature is in `Authorization`, so
+  /// it never enters a URL.
+  Future<dynamic> _signedRead({
+    required String email,
+    required String operation,
+    required String path,
+    required KeyRef mskKey,
+    Map<String, String> query = const {},
+  }) async {
+    final principal = await _accountPrincipal(email);
+    final url = joinUrl(
+      writeBaseUrl,
+      query.isEmpty ? path : '$path?${Uri(queryParameters: query).query}',
+    );
+    assertPubkeyWireHasNoMailbox(url: url, body: null);
+
+    Future<dynamic> ask() async {
+      final signed = await _signOperation(
+        operation: operation,
+        principal: principal,
+        payload: query,
+        key: mskKey,
+      );
+      final signature = signed['signature'] as Map;
+      return pubkeyRequest(
+        dio,
+        url,
+        headers: {
+          'Authorization': 'Scomm-MSK version=${signed['protocol_version']}, '
+              'principal=$principal, '
+              'timestamp=${signed['timestamp']}, '
+              'nonce=${signed['nonce']}, '
+              'algorithm=${signature['algorithm']}, '
+              'signature=${signature['value']}',
+        },
+      );
+    }
+
+    try {
+      return await ask();
+    } on PubkeyException catch (error) {
+      // A retry after a lost answer repeats the nonce. Reading again is safe.
+      if (!error.isReplayRejection) rethrow;
+      return ask();
+    }
+  }
+
   Future<dynamic> setKeys({
     required String email,
     required List<dynamic> artifacts,
