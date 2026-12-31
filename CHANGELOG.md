@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Key lookup no longer drops published ECDH P-256, P-384 and P-521 keys
+  (OpenPGP and S/MIME), S/MIME RSA keys and S/MIME ML-KEM-1024 + X448 keys.
 - `PubkeyClient.getMe` and `getKeyLocation` read the mailbox's own data with a
   signed GET (`Authorization: Scomm-MSK`) instead of `POST /v1/mutate`.
 

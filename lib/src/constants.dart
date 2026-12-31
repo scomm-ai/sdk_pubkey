@@ -118,7 +118,20 @@ abstract final class OpenPgpAlgorithms {
   static const librePgpKyber768X25519Id = 105;
   static const librePgpKyber1024X448Id = 106;
 
-  static const classicalAdvertised = [cv25519, ed25519];
+  static const ecdhP256 = 'openpgp-ecdh-p256';
+  static const ecdhP384 = 'openpgp-ecdh-p384';
+  static const ecdhP521 = 'openpgp-ecdh-p521';
+
+  /// Every classical key a mailbox can publish for encryption belongs here: a
+  /// key with a name left out is dropped, and its owner looks like they have
+  /// no key.
+  static const classicalAdvertised = [
+    cv25519,
+    ed25519,
+    ecdhP256,
+    ecdhP384,
+    ecdhP521,
+  ];
 
   static bool isRfc9980Id(int id) => id >= 30 && id <= 36;
 
@@ -173,10 +186,21 @@ abstract final class SmimeAlgorithms {
   static const ed25519 = 'smime-ed25519';
   static const mlkem768X25519 = 'smime-mlkem768-x25519';
   static const mldsa65 = 'pqc-mldsa65';
+  static const ecdhP256 = 'smime-ecdh-p256';
+  static const ecdhP384 = 'smime-ecdh-p384';
+  static const ecdhP521 = 'smime-ecdh-p521';
 
+  /// "High" encryption: ML-KEM-1024 + X448.
+  static const mlkem1024X448 = 'smime-mlkem1024-x448';
+
+  /// Same rule as [OpenPgpAlgorithms.classicalAdvertised].
   static const classicalAdvertised = [
     x25519,
     ed25519,
+    ecdhP256,
+    ecdhP384,
+    ecdhP521,
+    rsaOaepSha256,
   ];
 
   static bool isPqcCatalogName(String? name) {
@@ -196,6 +220,7 @@ abstract final class SmimeAlgorithms {
       ...classicalAdvertised,
       mlkem768X25519,
       mldsa65,
+      mlkem1024X448,
     ];
   }
 }
