@@ -67,6 +67,42 @@ void main() {
     );
   });
 
+  // Keys the app publishes and the engine encrypts to. One missing name makes
+  // a mailbox with only that key look like it has no key.
+  for (final (family, algorithm) in [
+    (Families.pgp, 'openpgp-ecdh-p256'),
+    (Families.pgp, 'openpgp-ecdh-p384'),
+    (Families.pgp, 'openpgp-ecdh-p521'),
+    (Families.smime, 'smime-rsa-oaep-sha256'),
+    (Families.smime, 'smime-ecdh-p256'),
+    (Families.smime, 'smime-ecdh-p384'),
+    (Families.smime, 'smime-ecdh-p521'),
+    (Families.smime, 'smime-mlkem1024-x448'),
+  ]) {
+    test('a mailbox with only $algorithm is selected', () async {
+      final client = createDiscoveryPubkeyClient(
+        crypto: opensslCrypto(),
+        readBaseUrl: 'https://pubkey.test',
+        writeBaseUrl: 'https://api.pubkey.test',
+      );
+      final key = {
+        'family': family,
+        'algorithm': algorithm,
+        'purpose': Purposes.encryption,
+        'key_id': 1,
+      };
+      expect(
+        selectBestArtifact(
+          [key],
+          await client.discoveryCapabilities(),
+          null,
+          Purposes.encryption,
+        ),
+        key,
+      );
+    });
+  }
+
   test('discovery client advertises PQC by default', () {
     final client = createDiscoveryPubkeyClient(
       crypto: opensslCrypto(),
