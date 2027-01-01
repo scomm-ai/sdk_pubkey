@@ -17,6 +17,9 @@
     unused constants and error names, and `native/scomm_vault.dll`.
 - **BREAKING:** removed the Rust directory client `crates/discovery`
   (`scomm-discovery`, with its WASM build). Use `secmail_pubkey_sdk`.
+- **BREAKING:** removed the Rust vault-host client `crates/scomm-vault`. The
+  Dart one stays in `packages/scomm_vault_client`; the app's vault is in
+  `scomm-crypto`.
 - `parseGrantV1` lives in `scomm_vault_client` only, with the strict checks.
 - `scomm_vault_client` is a dev dependency; `vault_dev` moved to `tool/`.
 - Key lookup no longer drops published ECDH P-256, P-384 and P-521 keys
