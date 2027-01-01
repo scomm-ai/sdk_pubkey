@@ -1,7 +1,5 @@
 const int openPgpLocatorHexLen = 16;
 const String keyPackageKind = 'scomm-key-package';
-const int keyPackageVersion = 1;
-const int vaultWrapVersionV1 = 1;
 
 String normalizeHex(String? value) {
   return (value ?? '')
@@ -25,9 +23,7 @@ String formatOpenPgpLocator(String? value) {
   ].join('-');
 }
 
-String formatSmimeLocator(String? value) => normalizeHex(value);
-
 String formatLocator(String? family, String? value) {
   if (family == 'pgp') return formatOpenPgpLocator(value);
-  return formatSmimeLocator(value);
+  return normalizeHex(value);
 }

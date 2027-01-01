@@ -108,9 +108,8 @@ void main() {
         writeBaseUrl: 'https://api.pubkey.test',
         dio: dio,
       );
-      final selected = await client.getBestKey(
+      final selected = await client.selectDirectoryKey(
         email: 'alice@example.com',
-        identityId: 'ab' * 32,
         purpose: 'encryption',
         capabilities: {
           'families': {
@@ -159,9 +158,8 @@ void main() {
         writeBaseUrl: 'http://127.0.0.1:3000',
         dio: dio,
       );
-      final selected = await client.getBestKey(
+      final selected = await client.selectDirectoryKey(
         email: 'alice@example.com',
-        identityId: 'ab' * 32,
         purpose: 'encryption',
         capabilities: {
           'families': {
@@ -254,20 +252,5 @@ void main() {
       },
     );
 
-    test('requestVaultRecover rejects OTP recovery', () async {
-      final client = PubkeyClient(
-        crypto: opensslCrypto(),
-        readBaseUrl: 'https://pubkey.test',
-        writeBaseUrl: 'https://api.pubkey.test',
-      );
-      expect(
-        () => client.requestVaultRecover(email: 'alice@example.com'),
-        throwsA(isA<PubkeyException>().having(
-          (e) => e.code,
-          'code',
-          ErrorCodes.otpNotDeviceEnrollment,
-        )),
-      );
-    });
   });
 }

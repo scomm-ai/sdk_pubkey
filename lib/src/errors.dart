@@ -22,61 +22,18 @@ abstract final class ErrorCodes {
   static const invalidRequest = 'invalid_request';
   static const emailNotCanonical = 'email_not_canonical';
   static const invalidEmail = 'invalid_email';
-  static const vaultConflict = 'vault_conflict';
-  static const vaultIntegrity = 'vault_integrity';
   static const providerUnavailable = 'provider_unavailable';
   static const hardwareProtectionUnavailable =
       'hardware_protection_unavailable';
   static const keyNotFound = 'key_not_found';
   static const keyNotExportable = 'key_not_exportable';
-  static const keyImportFailure = 'key_import_failure';
   static const vaultLocked = 'vault_locked';
-  static const vaultCorrupt = 'vault_corrupt';
   static const vaultAuthenticationFailure = 'vault_authentication_failure';
   static const vaultRevisionConflict = 'vault_revision_conflict';
-  static const signatureFailure = 'signature_failure';
-  static const serverSignatureRejection = 'server_signature_rejection';
   static const replayRejection = 'replay_rejection';
-  static const clockSkew = 'clock_skew';
-  static const protocolVersionMismatch = 'protocol_version_mismatch';
   static const deviceNotAuthorized = 'device_not_authorized';
-  static const deviceRevoked = 'device_revoked';
-  static const enrollmentExpired = 'enrollment_expired';
-  static const enrollmentReplayed = 'enrollment_replayed';
-  static const enrollmentRejected = 'enrollment_rejected';
-  static const enrollmentCommitmentMismatch = 'enrollment_commitment_mismatch';
   static const otpNotDeviceEnrollment = 'otp_not_device_enrollment';
-  static const mskEnvelopeMissing = 'msk_envelope_missing';
   static const unsupportedStructureVersion = 'unsupported_structure_version';
-  static const envelopeAuthenticationFailure =
-      'envelope_authentication_failure';
-  static const passphraseRecoveryUnsupported =
-      'passphrase_recovery_unsupported';
-
-  // Device pairing — server-side pairing mailbox error codes.
-  static const pairingSessionNotFound = 'pairing_session_not_found';
-  static const pairingSessionExpired = 'pairing_session_expired';
-  static const pairingSessionAlreadyResponded =
-      'pairing_session_already_responded';
-  static const pairingTierMismatch = 'pairing_tier_mismatch';
-  static const pairingIdentityMismatch = 'pairing_identity_mismatch';
-  static const pairingProtocolUnsupported = 'pairing_protocol_unsupported';
-  static const pairingPasswordMismatch = 'pairing_password_mismatch';
-  static const pairingSignatureInvalid = 'pairing_signature_invalid';
-
-  // Active-encryption-key promotion.
-  static const encryptionKeyAdvertisementFailed =
-      'encryption_key_advertisement_failed';
-
-  // Offline vault export/import file format.
-  static const vaultExportFormatUnsupported = 'vault_export_format_unsupported';
-
-  // Recovery code setup/recovery.
-  static const recoveryEnvelopeNotFound = 'recovery_envelope_not_found';
-  static const vaultBackupNotFound = 'vault_backup_not_found';
-
-  // Historical key retention & re-import.
-  static const vaultGenerationNotFound = 'vault_generation_not_found';
 
   /// TCP/DNS never reached the pubkey host.
   static const pubkeyUnreachable = 'pubkey_unreachable';
@@ -89,13 +46,8 @@ abstract final class ErrorCodes {
 
   static const otpGrantInvalid = 'otp_grant_invalid';
 
-  /// The server has no pending MSK state; arm with grant + MSK + proof.
-  static const singleCallArmRequired = 'single_call_arm_required';
-
   /// The directory host predates `/v1/msk/arm`.
   static const directoryUpgradeRequired = 'directory_upgrade_required';
-  static const pairingReadTokenInvalid = 'pairing_read_token_invalid';
-  static const identityRebindRequired = 'identity_rebind_required';
   static const idTokenNotSupported = 'idtoken_not_supported';
   static const idTokenChallengeInvalid = 'idtoken_challenge_invalid';
   static const idTokenInvalid = 'idtoken_invalid';
@@ -123,43 +75,18 @@ abstract final class ErrorCodes {
     invalidRequest,
     emailNotCanonical,
     invalidEmail,
-    vaultConflict,
-    vaultIntegrity,
     providerUnavailable,
     hardwareProtectionUnavailable,
     keyNotFound,
     keyNotExportable,
-    keyImportFailure,
     vaultLocked,
-    vaultCorrupt,
     vaultAuthenticationFailure,
     vaultRevisionConflict,
-    signatureFailure,
-    serverSignatureRejection,
     replayRejection,
-    clockSkew,
-    protocolVersionMismatch,
-    envelopeAuthenticationFailure,
-    passphraseRecoveryUnsupported,
-    pairingSessionNotFound,
-    pairingSessionExpired,
-    pairingSessionAlreadyResponded,
-    pairingTierMismatch,
-    pairingIdentityMismatch,
-    pairingProtocolUnsupported,
-    pairingPasswordMismatch,
-    pairingSignatureInvalid,
-    encryptionKeyAdvertisementFailed,
-    vaultExportFormatUnsupported,
-    recoveryEnvelopeNotFound,
-    vaultBackupNotFound,
-    vaultGenerationNotFound,
     pubkeyUnreachable,
     httpsCouldNotBeEstablished,
     requestTimeout,
     otpGrantInvalid,
-    pairingReadTokenInvalid,
-    identityRebindRequired,
     idTokenNotSupported,
     idTokenChallengeInvalid,
     idTokenInvalid,
@@ -171,7 +98,7 @@ abstract final class ErrorCodes {
 }
 
 /// True for server codes that mean this exact signed envelope was already
-/// accepted within the nonce replay TTL ([nonceReplayTtlMs]).
+/// accepted within the nonce replay window.
 bool isPubkeyReplayRejection(String code) =>
     code == ErrorCodes.nonceReplayed || code == ErrorCodes.replayRejection;
 

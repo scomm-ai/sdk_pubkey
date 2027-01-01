@@ -1,13 +1,10 @@
 /// Canonical `principal` is the 64-character `identity_id` hex.
 const int protocolVersion = 1;
 const String protocolName = 'SComm/Pubkey';
-const int timestampWindowMs = 5 * 60 * 1000;
-const int nonceReplayTtlMs = timestampWindowMs + 60 * 1000;
 const String mskAlgorithm = 'ed25519';
 
 /// ML-DSA-65 concatenated with Ed25519. Enrollment stays [mskAlgorithm].
 const String mskHybridAlgorithm = 'mldsa65-ed25519';
-const int firstKeyId = 1;
 
 /// The `operation` a signing artifact's `self_signature` is computed over
 /// (see [PubkeyClient.setSigningKeyWithProof]) — distinct from the outer
@@ -16,9 +13,7 @@ const int firstKeyId = 1;
 const String artifactPopOperation = 'artifact_pop';
 
 abstract final class Operations {
-  static const enrollMsk = 'enroll_msk';
   static const armMsk = 'arm_msk';
-  static const replaceMsk = 'replace_msk';
   static const armReplacementMsk = 'arm_replacement_msk';
   static const setKeys = 'set_keys';
   static const setSigningKey = 'set_signing_key';
@@ -28,57 +23,16 @@ abstract final class Operations {
   static const revokeKey = 'revoke_key';
   static const withdrawKey = 'withdraw_key';
   static const updatePreferences = 'update_preferences';
-  static const getBestKey = 'get_best_key';
   static const getMe = 'get_me';
   static const getKeyLocation = 'get_key_location';
-  static const reportVaultCoverage = 'report_vault_coverage';
   static const authorizeDevice = 'authorize_device';
-  static const revokeDevice = 'revoke_device';
-  static const listDevices = 'list_devices';
-  static const completeDeviceEnrollment = 'complete_device_enrollment';
-  static const vaultUpload = 'vault_upload';
-  static const vaultGetCurrent = 'vault_get_current';
-  static const vaultGetGeneration = 'vault_get_generation';
-  static const vaultGetPendingMutations = 'vault_get_pending_mutations';
-  static const cancelHighRiskMutation = 'cancel_high_risk_mutation';
-  static const setRecoveryEnvelope = 'set_recovery_envelope';
-  static const setVaultBackup = 'set_vault_backup';
-  static const deleteVaultBackup = 'delete_vault_backup';
-}
-
-/// SComm: the user's choice of recovery-code format at setup
-/// time (Owner decision).
-abstract final class RecoveryCodeFormats {
-  static const bip39 = 'bip39';
-  static const random = 'random';
-}
-
-/// SComm: the user's choice of recovery-envelope scope at
-/// setup time (Owner decision). `full` wraps both
-/// VEK and AEK; `readOnly` wraps VEK only, so a device recovered with this
-/// code can never sign a device-add mutation (no AEK to unwrap MSK with) —
-/// same structural read-only rule already enforced for
-/// limited-tier devices.
-abstract final class RecoveryScopes {
-  static const full = 'full';
-  static const readOnly = 'read-only';
-}
-
-/// SComm: the three mutation kinds a client may honestly
-/// declare on a [PubkeyClient.uploadVault] call, so the server can start a
-/// grace-period bookkeeping row for it. Omitted entirely for routine content
-/// mutations.
-abstract final class HighRiskMutationKinds {
-  static const deviceAdd = 'device_add';
-  static const signingKeyRotation = 'signing_key_rotation';
-  static const authorityGrant = 'authority_grant';
 }
 
 abstract final class Families {
   static const pgp = 'pgp';
   static const smime = 'smime';
 
-  /// Third envelope name. Not accepted on the wire; ignored in capabilities.
+  /// Third envelope name, used for `pqc-*` keys. Ignored in capabilities.
   static const pq = 'pq';
 }
 
@@ -232,14 +186,11 @@ abstract final class Purposes {
   /// Discovery purpose for a signature-check public key.
   /// The private signing key is not a discovery purpose.
   static const verify = 'verify';
-  static const verification = verify;
   static const encryption = 'encryption';
   static const keyAgreement = 'key-agreement';
   static const kem = 'kem';
   static const certificate = 'certificate';
   static const authentication = 'authentication';
-  static const vaultWrapping = 'vault-wrapping';
-  static const deviceSigning = 'device-signing';
 }
 
 abstract final class CryptoOperations {
@@ -253,15 +204,12 @@ abstract final class CryptoOperations {
   static const deriveSecret = 'deriveSecret';
   static const encrypt = 'encrypt';
   static const decrypt = 'decrypt';
-  static const wrapKey = 'wrapKey';
-  static const unwrapKey = 'unwrapKey';
 }
 
 abstract final class KeyProtection {
   static const software = 'software';
   static const osProtected = 'os-protected';
   static const hardwareBacked = 'hardware-backed';
-  static const portableVault = 'portable-vault';
 }
 
 abstract final class RequirementLevels {
@@ -269,26 +217,6 @@ abstract final class RequirementLevels {
   static const preferred = 'preferred';
   static const supported = 'supported';
   static const unavailable = 'unavailable';
-}
-
-abstract final class KeyGenerationStatus {
-  static const created = 'created';
-  static const active = 'active';
-  static const retired = 'retired';
-  static const revoked = 'revoked';
-}
-
-abstract final class PublicationStatus {
-  static const unpublished = 'unpublished';
-  static const published = 'published';
-  static const withdrawn = 'withdrawn';
-  static const tombstoned = 'tombstoned';
-}
-
-abstract final class MaterialStatus {
-  static const hot = 'hot';
-  static const archived = 'archived';
-  static const destroyed = 'destroyed';
 }
 
 abstract final class RevocationReason {
@@ -304,64 +232,8 @@ abstract final class RevocationReason {
   static const administrative = 'ADMINISTRATIVE';
 }
 
-abstract final class MskStatus {
-  static const pending = 'pending';
-  static const armed = 'armed';
-  static const replaced = 'replaced';
-  static const revoked = 'revoked';
-}
-
-const int vaultFormatVersion = 1;
-const String vaultAead = 'aes-256-gcm';
-
-/// Argon2id parameters (OWASP device-class minimum: >=19 MiB, >=2 iterations,
-/// parallelism 1). `memory` is in KiB, matching `package:cryptography`.
-const String eekKdf = 'argon2id';
-const int argon2idDefaultMemoryKib = 19456; // ~19 MiB
-const int argon2idDefaultIterations = 3;
-const int argon2idDefaultParallelism = 1;
-const int eekSaltBytes = 16;
-
 const int deviceAuthorizationVersion = 1;
-const int enrollmentQrVersion = 1;
-const int enrollmentHandshakeVersion = 1;
-const int mskEnvelopeVersion = 1;
-const int vaultRecordVersion = 1;
-const int enrollmentTtlMs = 5 * 60 * 1000;
 const String deviceKeyAlgorithm = 'ed25519';
-const String enrollmentKem = 'x25519';
-const String enrollmentKemFallback = 'p-256';
-const String enrollmentHkdfInfo = 'scomm-enrollment-v1';
-const String mskWrapInfo = 'scomm-msk-wrap-v1';
-const String vrkWrapInfo = 'scomm-vrk-wrap-v1';
-
-abstract final class EnrollmentState {
-  static const created = 'QR_CREATED';
-  static const waitingForApproval = 'WAITING_FOR_APPROVAL';
-  static const active = 'ACTIVE';
-  static const expired = 'EXPIRED';
-  static const rejected = 'REJECTED';
-}
-
-abstract final class IdentityUxStates {
-  static const noIdentity = 'no_existing_identity';
-  static const authorized = 'existing_identity_authorized';
-  static const unauthorized = 'existing_identity_unauthorized';
-  static const enrollmentPending = 'enrollment_pending';
-  static const waitingForApproval = 'waiting_for_previous_device_approval';
-  static const enrollmentExpired = 'enrollment_expired';
-  static const enrollmentRejected = 'enrollment_rejected';
-  static const vaultSyncing = 'vault_synchronization_in_progress';
-  static const vaultSynchronized = 'vault_synchronized';
-  static const deviceRevoked = 'device_revoked';
-  static const noPreviousDevice = 'no_authorized_previous_device_available';
-  static const recoveryStarted = 'identity_recovery_started';
-  static const otpRequired = 'otp_required';
-  static const otpInvalid = 'otp_invalid_or_expired';
-  static const newMskCreating = 'new_msk_being_created';
-  static const identityRecovered = 'identity_successfully_recovered';
-  static const historicalKeysUnavailable = 'historical_vault_keys_unavailable';
-}
 
 /// Mailbox OTP: 64-bit random value as 11 Base62 characters. Not TOTP.
 abstract final class MailboxOtp {

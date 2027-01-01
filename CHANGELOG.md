@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **BREAKING:** removed code that had no user:
+  - client methods that always threw or did nothing (`sendOtp`,
+    `getSigningKey`, `requestVaultRecover`, `verifyVaultRecover`,
+    `enrollMskForIdentity`, `replaceMskForIdentity`, `beginIdentityRecovery`),
+    the second names `verifyOtp` (use `respondToChallenge`),
+    `replaceMasterSigningKey` (use `verifyReplaceForIdentity`) and
+    `getBestKey` (use `selectDirectoryKey`), and `identityState`;
+  - `PgpEngine` and `SmimeEngine`: `PubkeyClient` takes the lists
+    `pgpAlgorithms` and `smimeAlgorithms`;
+  - the algorithm table (`getAlgorithm` and the rest), `OpenPgpRfc9980`,
+    `CryptoProviderRegistry`, `keyCapabilities`, `HybridMsk`, the identity
+    OPRF and CPace here (pairing keeps its own in `scomm_vault_client`),
+    unused constants and error names, and `native/scomm_vault.dll`.
+- `parseGrantV1` lives in `scomm_vault_client` only, with the strict checks.
+- `scomm_vault_client` is a dev dependency; `vault_dev` moved to `tool/`.
 - Key lookup no longer drops published ECDH P-256, P-384 and P-521 keys
   (OpenPGP and S/MIME), S/MIME RSA keys and S/MIME ML-KEM-1024 + X448 keys.
 - `PubkeyClient.getMe` and `getKeyLocation` read the mailbox's own data with a

@@ -137,7 +137,7 @@ void main() {
     );
     expect(grant.requireIdentityId, identity);
     expect(grant.otpGrant, 'grant-token');
-    expect(grant, isA<MailerGrant>());
+    expect(grant, isA<MailerOtpGrant>());
   });
 
   test('verify rejects a response that contains an email', () async {

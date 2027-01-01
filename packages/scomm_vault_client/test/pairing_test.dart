@@ -50,6 +50,19 @@ void main() {
     );
   });
 
+  test('an invalid CPace point is rejected', () {
+    final start = cpaceStart(
+      password: List.filled(16, 1),
+      sid: List.filled(32, 2),
+      ci: const [],
+      random64: List.generate(64, (i) => i),
+    );
+    for (final peer in [Uint8List(32), Uint8List(31), Uint8List(32)..[0] = 1]) {
+      expect(() => cpaceFinish(start, peer),
+          throwsA(isA<VaultClientException>()));
+    }
+  });
+
   test('pairing URI and typed passwords round-trip', () {
     final pw = PairingProtocol.generateHighEntropyPassword(crypto);
     final uri = PairingUri(sessionId: 'abc', password: pw).toUriString();

@@ -58,56 +58,6 @@ Uint8List canonicalSignedBytes({
   );
 }
 
-/// `msk_signature = Sign(MSK_private, canonical(identity_id,
-/// generation, ciphertext_hash, previous_generation_hash, timestamp,
-/// nonce))`. Independent of [canonicalSignedUtf8] (the generic mutation
-/// envelope signature) — this covers only the VaultRecord's own fields, so
-/// any future downloading device can re-verify it from the stored record
-/// alone, without needing the original upload request's envelope.
-const String vaultRecordOperation = 'vault_record';
-
-String canonicalVaultRecordUtf8({
-  required int protocolVersion,
-  required String identityId,
-  required int generation,
-  required List<int> ciphertextHash,
-  required List<int>? previousGenerationHash,
-  required int timestamp,
-  required List<int> nonce,
-}) {
-  return '${domainSeparator(protocolVersion, vaultRecordOperation)}\n'
-      'identity=$identityId\n'
-      'generation=$generation\n'
-      'ciphertext_hash=${bytesToHex(ciphertextHash)}\n'
-      'previous_generation_hash=${previousGenerationHash == null ? 'none' : bytesToHex(previousGenerationHash)}\n'
-      'timestamp=$timestamp\n'
-      'nonce=${encodeBase64Url(nonce)}\n';
-}
-
-Uint8List canonicalVaultRecordBytes({
-  required int protocolVersion,
-  required String identityId,
-  required int generation,
-  required List<int> ciphertextHash,
-  required List<int>? previousGenerationHash,
-  required int timestamp,
-  required List<int> nonce,
-}) {
-  return Uint8List.fromList(
-    utf8.encode(
-      canonicalVaultRecordUtf8(
-        protocolVersion: protocolVersion,
-        identityId: identityId,
-        generation: generation,
-        ciphertextHash: ciphertextHash,
-        previousGenerationHash: previousGenerationHash,
-        timestamp: timestamp,
-        nonce: nonce,
-      ),
-    ),
-  );
-}
-
 /// Unpadded base64url.
 String encodeBase64Url(List<int> bytes) =>
     base64Url.encode(bytes).replaceAll('=', '');

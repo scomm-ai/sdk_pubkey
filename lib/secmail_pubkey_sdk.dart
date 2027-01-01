@@ -1,5 +1,4 @@
-/// SComm pubkey protocol adapter. Canonical JSON and base64url go through
-/// the CKVF Rust library (`scomm_vault`).
+/// SComm pubkey protocol adapter. Canonical JSON comes from the `ckvf` package.
 ///
 /// Vault create/open/sync/pairing/recovery live in
 /// `package:scomm_vault_client`. This package keeps discovery, MSK arming,
@@ -7,24 +6,17 @@
 library;
 
 export 'src/canonical.dart';
-export 'src/client/grant_v1.dart';
 export 'src/client/identity_wire.dart';
 export 'src/client/mailer_client.dart';
 export 'src/client/pubkey_client.dart';
 export 'src/config/pubkey_config.dart';
 export 'src/constants.dart';
-export 'src/key_lifecycle.dart';
-export 'src/oprf/identity_oprf.dart';
 export 'src/device.dart';
 export 'src/discovery/document.dart';
 export 'src/discovery/scomm_key_id.dart';
 export 'src/discovery/types.dart';
 export 'src/crypto/capabilities.dart';
 export 'src/crypto/provider.dart';
-export 'src/crypto/registry.dart';
-export 'src/engines/openpgp_rfc9980.dart';
-export 'src/engines/pgp.dart';
-export 'src/engines/smime.dart';
 export 'src/errors.dart';
 export 'src/http/trace.dart';
 export 'src/identity.dart';

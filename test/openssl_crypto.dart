@@ -5,12 +5,10 @@ import 'package:scomm_openpgp/scomm_openpgp.dart';
 import 'package:scomm_smime/scomm_smime.dart';
 import 'package:scomm_vault_client/scomm_vault_client.dart';
 import 'package:secmail_pubkey_sdk/secmail_pubkey_sdk.dart';
-import 'package:secmail_pubkey_sdk/src/crypto/cpace.dart';
 
 /// OpenSSL [CryptoProvider] for SDK tests. The app supplies its own.
 class OpensslCryptoProvider extends CryptoProvider {
   final Map<String, _Slot> _keys = {};
-  final Map<String, CPaceInitiatorState> _cpace = {};
 
   static void installDigests() {
     ProtocolDigest.install(
@@ -214,7 +212,7 @@ class OpensslCryptoProvider extends CryptoProvider {
     if (portable.algorithm == 'x25519') {
       if (portable.bytes.length != 32) {
         throw PubkeyException(
-          ErrorCodes.keyImportFailure,
+          ErrorCodes.invalidRequest,
           'X25519 seed must be 32 bytes',
         );
       }
@@ -238,7 +236,7 @@ class OpensslCryptoProvider extends CryptoProvider {
     }
     if (portable.bytes.length != 32) {
       throw PubkeyException(
-        ErrorCodes.keyImportFailure,
+        ErrorCodes.invalidRequest,
         'Ed25519 seed must be 32 bytes',
       );
     }
@@ -272,52 +270,6 @@ class OpensslCryptoProvider extends CryptoProvider {
       publicKey: slot.rawPublic,
       purpose: slot.purpose,
     );
-  }
-
-  @override
-  Future<CPaceSession> cpaceStart({
-    required List<int> password,
-    required List<int> sid,
-    List<int> ci = const [],
-  }) async {
-    final state = cpaceStartImpl(
-      password: password,
-      sid: sid,
-      ci: ci,
-      random64: nativeRandom(64),
-    );
-    final id = bytesToHex(nativeRandom(8));
-    _cpace[id] = state;
-    return CPaceSession(id: id, publicElement: state.ya);
-  }
-
-  @override
-  Future<({Uint8List publicElement, Uint8List isk})> cpaceRespond({
-    required List<int> password,
-    required List<int> sid,
-    required List<int> peerPublicElement,
-    List<int> ci = const [],
-  }) async {
-    final result = cpaceRespondImpl(
-      password: password,
-      sid: sid,
-      ci: ci,
-      peerYa: peerPublicElement,
-      random64: nativeRandom(64),
-    );
-    return (publicElement: result.yb, isk: result.isk);
-  }
-
-  @override
-  Future<Uint8List> cpaceFinish(
-    CPaceSession session,
-    List<int> peerPublicElement,
-  ) async {
-    final state = _cpace.remove(session.id);
-    if (state == null) {
-      throw PubkeyException(ErrorCodes.keyNotFound, 'Unknown CPace session');
-    }
-    return cpaceFinishImpl(state: state, peerYb: peerPublicElement);
   }
 }
 

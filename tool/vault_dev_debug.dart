@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:secmail_pubkey_sdk/secmail_pubkey_sdk.dart' hide parseGrantV1;
+import 'package:secmail_pubkey_sdk/secmail_pubkey_sdk.dart';
 import 'package:scomm_vault_client/scomm_vault_client.dart' hide protocolVersion;
 
 import '../test/openssl_crypto.dart';
@@ -13,7 +13,7 @@ const _usage = '''
 vault_dev — debug client for a local vault host.
 A release build does not include this client.
 
-dart run bin/vault_dev.dart --url http://127.0.0.1:3001 <command> [flags]
+dart run tool/vault_dev.dart --url http://127.0.0.1:3001 <command> [flags]
 
 Commands:
   identity       mailbox SHA-256 identity_id

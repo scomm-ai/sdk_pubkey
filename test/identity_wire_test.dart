@@ -52,16 +52,10 @@ void main() {
       purpose: MailerOtpPurpose.enroll,
       mskPublicKey: Uint8List(32),
     );
-    final grant = await runtime.mailer.verifyOtp(
+    await runtime.mailer.verifyOtp(
       email: 'Alice@Example.com',
       otp: '0123456789A',
       purpose: MailerOtpPurpose.enroll,
-    );
-    // ignore: deprecated_member_use_from_same_package
-    await runtime.client.enrollMskForIdentity(
-      identityId: grant.requireIdentityId,
-      vaultId: 'cd' * 32,
-      mskPublicKey: Uint8List(32),
     );
     await runtime.client.selectDirectoryKey(email: 'bob@example.com');
 
@@ -116,7 +110,6 @@ void main() {
       dio: dio,
       readBaseUrl: 'http://pubkey.test',
       writeBaseUrl: 'http://pubkey.test',
-      vaultBaseUrl: 'http://vault.test',
       mailerBaseUrl: 'http://mailer.test',
     );
     final msk = await runtime.crypto.generateMSK();

@@ -7,7 +7,7 @@ canonicalization. Vault create/open/sync lives in
 
 Implements Discovery Protocol **`0.2-draft`** HTTP API client surface
 (`discoverMailbox`, resources, operations, challenges) plus convenience
-methods (`enrollMsk` / single-call arm, `getBestKey`).
+methods (single-call arm, `selectDirectoryKey`).
 
 This package is not published on pub.dev. Consume it from Git:
 
@@ -40,6 +40,5 @@ dart test
 - `PubkeyClient` — directory HTTP, Discovery Document GET, enrollment, MSK arm
 - `DiscoveryDocument` / `DiscoveryResource` / challenge types — generic protocol models
 - `PubkeyRuntime` — per-account discovery/MSK runtime (vault via `KeyVault`)
-- `LegacyVaultMigrator` — read-only upgrade from the pre-CKVF SDK vault format
 - `packages/scomm_vault_client` — CKVF `KeyVault`, pairing, pepper, vault host
-- OpenPGP and S/MIME engines — protocol adapters used by the host app
+- `tool/vault_dev.dart` — debug command line tool for the vault client

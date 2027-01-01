@@ -338,7 +338,7 @@ Future<Map<String, Object?>> _run(DevArgs args) async {
       );
       return _publicResult(fetched);
     case 'fetch-pgp-pqc':
-      final fetched = await client.getBestKey(
+      final fetched = await client.selectDirectoryKey(
         email: args.email,
         purpose: Purposes.encryption,
         capabilities: {

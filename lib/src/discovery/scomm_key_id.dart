@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import '../protocol_digest.dart';
@@ -26,14 +25,6 @@ abstract final class ScommKeyId {
     return format(Uint8List.fromList(digest.sublist(digest.length - 8)));
   }
 
-  /// Derive from UTF-8 text (e.g. armored key) when that is what was uploaded.
-  static String deriveFromUtf8(
-    String text, {
-    String? purpose,
-    String? algorithm,
-  }) =>
-      derive(utf8.encode(text), purpose: purpose, algorithm: algorithm);
-
   static String format(Uint8List eightBytes) {
     if (eightBytes.length != 8) {
       throw ArgumentError('SComm key-id requires exactly 8 octets');
@@ -56,11 +47,6 @@ abstract final class ScommKeyId {
     if (na.isEmpty || nb.isEmpty) return false;
     return na == nb;
   }
-
-  static final RegExp displayPattern = RegExp(r'^[0-9A-Fa-f]{16}$');
-
-  static bool looksLikeDisplay(String? raw) =>
-      raw != null && displayPattern.hasMatch(normalize(raw));
 }
 
 String? _openPgpKeyId(List<int> blob, String? purpose, String? algorithm) {

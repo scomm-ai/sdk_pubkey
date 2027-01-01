@@ -19,9 +19,6 @@ abstract final class MailerOtpPurpose {
   static const vaultBackup = 'vault_backup';
 }
 
-/// Same object the OTP and ID-token verify calls return.
-typedef MailerGrant = MailerOtpGrant;
-
 /// OIDC providers the mailer accepts as mailbox-ownership proof.
 abstract final class MailerIdTokenProvider {
   static const google = 'google';

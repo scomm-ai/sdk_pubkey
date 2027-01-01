@@ -172,34 +172,13 @@ abstract class CryptoProvider {
     );
   }
 
-  Future<KeyRef> importKey(
-    PortablePrivateKey portable, {
-    bool? extractable,
-    String protection = KeyProtection.software,
-  }) {
-    return importPrivateKey(
-      portable,
-      extractable: extractable,
-      protection: protection,
-    );
-  }
-
   Future<KeyRef> importPrivateKey(
     PortablePrivateKey portable, {
     bool? extractable,
     String protection = KeyProtection.software,
   });
 
-  Future<PortablePrivateKey> exportKey(KeyRef key) => exportPrivateKey(key);
-
   Future<PortablePrivateKey> exportPrivateKey(KeyRef key);
-
-  Future<Uint8List> deriveBits(String algorithm, Map<String, dynamic> params) {
-    throw PubkeyException(
-      ErrorCodes.unsupportedAlgorithm,
-      'deriveBits is not available on this provider',
-    );
-  }
 
   Future<KeyRef> generateDeviceKey({
     bool extractable = false,
@@ -240,111 +219,4 @@ abstract class CryptoProvider {
       ),
     );
   }
-
-  Future<Uint8List> signWithMSK(KeyRef key, List<int> payload) =>
-      sign(key, payload);
-
-  Future<bool> verifyMSKSignature(
-    List<int> publicKey,
-    List<int> payload,
-    List<int> signature,
-  ) {
-    return verify(publicKey, payload, signature, mskAlgorithm);
-  }
-
-  Future<Uint8List> hkdfSha256(
-    List<int> ikm,
-    List<int> info, {
-    int length = 32,
-    List<int>? salt,
-  }) {
-    throw PubkeyException(
-      ErrorCodes.unsupportedAlgorithm,
-      'hkdfSha256 is not available on this provider',
-    );
-  }
-
-  /// Argon2id KDF for human-memorized secrets (backup passwords, recovery
-  /// codes). The host provider implements this with OpenSSL.
-  Future<Uint8List> deriveArgon2id(
-    List<int> passphrase,
-    List<int> salt, {
-    int parallelism = argon2idDefaultParallelism,
-    int memory = argon2idDefaultMemoryKib,
-    int iterations = argon2idDefaultIterations,
-    int length = 32,
-  }) {
-    throw PubkeyException(
-      ErrorCodes.unsupportedAlgorithm,
-      'deriveArgon2id is not available on this provider',
-    );
-  }
-
-  Future<({Uint8List iv, Uint8List ciphertext})> encryptAead(
-    List<int> keyBytes,
-    List<int> plaintext,
-  ) {
-    throw PubkeyException(
-      ErrorCodes.unsupportedAlgorithm,
-      'encryptAead is not available on this provider',
-    );
-  }
-
-  Future<Uint8List> decryptAead(
-    List<int> keyBytes,
-    List<int> iv,
-    List<int> ciphertext,
-  ) {
-    throw PubkeyException(
-      ErrorCodes.unsupportedAlgorithm,
-      'decryptAead is not available on this provider',
-    );
-  }
-
-  /// CPace-Ristretto255-SHA512 initiator: returns [CPaceSession] whose
-  /// [CPaceSession.publicElement] is Ya. Private scalar stays in this
-  /// provider.
-  Future<CPaceSession> cpaceStart({
-    required List<int> password,
-    required List<int> sid,
-    List<int> ci = const [],
-  }) {
-    throw PubkeyException(
-      ErrorCodes.unsupportedAlgorithm,
-      'cpaceStart is not available on this provider',
-    );
-  }
-
-  /// CPace responder: Yb plus 64-byte ISK.
-  Future<({Uint8List publicElement, Uint8List isk})> cpaceRespond({
-    required List<int> password,
-    required List<int> sid,
-    required List<int> peerPublicElement,
-    List<int> ci = const [],
-  }) {
-    throw PubkeyException(
-      ErrorCodes.unsupportedAlgorithm,
-      'cpaceRespond is not available on this provider',
-    );
-  }
-
-  /// Completes the initiator handshake with the peer's Yb.
-  Future<Uint8List> cpaceFinish(
-    CPaceSession session,
-    List<int> peerPublicElement,
-  ) {
-    throw PubkeyException(
-      ErrorCodes.unsupportedAlgorithm,
-      'cpaceFinish is not available on this provider',
-    );
-  }
-
-}
-
-/// Handle for an in-progress CPace initiator session.
-class CPaceSession {
-  const CPaceSession({required this.id, required this.publicElement});
-
-  final String id;
-  final Uint8List publicElement;
 }

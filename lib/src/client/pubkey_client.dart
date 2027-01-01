@@ -13,8 +13,6 @@ import '../crypto/provider.dart';
 import '../device.dart';
 import '../discovery/document.dart';
 import '../discovery/types.dart';
-import '../engines/pgp.dart';
-import '../engines/smime.dart';
 import '../errors.dart';
 import '../http/http.dart';
 import '../identity.dart';
@@ -26,8 +24,8 @@ import 'identity_wire.dart';
 class PubkeyClient {
   PubkeyClient({
     required this.crypto,
-    this.pgpEngine = const UnsupportedPgpEngine(),
-    this.smimeEngine = const UnsupportedSmimeEngine(),
+    this.pgpAlgorithms = const [],
+    this.smimeAlgorithms = const [],
     String? readBaseUrl,
     String? writeBaseUrl,
     Dio? dio,
@@ -44,8 +42,11 @@ class PubkeyClient {
         dio = dio ?? createPubkeyDio();
 
   final CryptoProvider crypto;
-  final PgpEngine pgpEngine;
-  final SmimeEngine smimeEngine;
+
+  /// Directory names this client can use. Empty: the family is not offered.
+  final List<String> pgpAlgorithms;
+  final List<String> smimeAlgorithms;
+
   final String readBaseUrl;
   final String writeBaseUrl;
 
@@ -137,7 +138,7 @@ class PubkeyClient {
       writeBaseUrl,
       query.isEmpty ? path : '$path?${Uri(queryParameters: query).query}',
     );
-    assertPubkeyWireHasNoMailbox(url: url, body: null);
+    assertNoMailboxAddress(url: url, body: null);
 
     Future<dynamic> ask() async {
       final signed = await _signOperation(
@@ -187,7 +188,7 @@ class PubkeyClient {
   ///
   /// The server (see openspec `add-artifact-proof-of-possession`) requires a
   /// `self_signature` over `artifact_pop` canonical bytes, signed with the
-  /// artifact's *own* private key â€” separate from the MSK signature that
+  /// artifact's *own* private key — separate from the MSK signature that
   /// authorizes the request. [contentSigningKey] must already be imported
   /// into [crypto] (e.g. via `crypto.importPrivateKey`) and match
   /// [artifact]'s `public_material`.
@@ -289,11 +290,8 @@ class PubkeyClient {
   /// flow): the server wraps a nonce to [publicMaterial] and returns it
   /// for the caller to decrypt with the matching private key.
   ///
-  /// Must be followed by [setEncryptionKeyWithProof] over the *same*
-  /// underlying HTTP connection â€” the server pins the challenge to the
-  /// HTTP/1.1 keep-alive session (or HTTP/2 session) it was issued on, so
-  /// both calls must go through this same [dio] instance without an
-  /// intervening reconnect.
+  /// Must be followed by [setEncryptionKeyWithProof] with the returned
+  /// challenge id, for the same mailbox and before the challenge expires.
   Future<Map<String, dynamic>> requestEncryptionKeyChallenge({
     required String email,
     required String family,
@@ -327,7 +325,7 @@ class PubkeyClient {
   ///
   /// [artifact] must contain `family`, `purpose` ('encryption' or
   /// 'key_agreement'), `algorithm`, and `public_material` (base64url).
-  /// [decryptProof] is `{challenge_id, plaintext}` â€” the challenge id from
+  /// [decryptProof] is `{challenge_id, plaintext}` — the challenge id from
   /// the challenge response, and the base64url-encoded plaintext recovered
   /// by decrypting its `ciphertext`.
   Future<dynamic> setEncryptionKeyWithProof({
@@ -417,12 +415,12 @@ class PubkeyClient {
     Map<String, String> policy = const {},
   ]) async {
     final mapped = await protocolCapabilitiesFromProvider(crypto, policy, {
-      EngineFlags.pgp: pgpEngine.available,
-      EngineFlags.pgpPqc: pgpEngine.advertisedAlgorithms.any(
+      EngineFlags.pgp: pgpAlgorithms.isNotEmpty,
+      EngineFlags.pgpPqc: pgpAlgorithms.any(
         OpenPgpAlgorithms.isPqcCatalogName,
       ),
-      EngineFlags.smime: smimeEngine.available,
-      'smime_pqc': smimeEngine.advertisedAlgorithms.any(
+      EngineFlags.smime: smimeAlgorithms.isNotEmpty,
+      'smime_pqc': smimeAlgorithms.any(
         SmimeAlgorithms.isPqcCatalogName,
       ),
     });
@@ -434,47 +432,13 @@ class PubkeyClient {
         ),
       ),
     );
-    if (pgpEngine.available && pgpEngine.advertisedAlgorithms.isNotEmpty) {
-      families[Families.pgp] = pgpEngine.advertisedAlgorithms;
+    if (pgpAlgorithms.isNotEmpty) {
+      families[Families.pgp] = pgpAlgorithms;
     }
-    if (smimeEngine.available && smimeEngine.advertisedAlgorithms.isNotEmpty) {
-      families[Families.smime] = smimeEngine.advertisedAlgorithms;
+    if (smimeAlgorithms.isNotEmpty) {
+      families[Families.smime] = smimeAlgorithms;
     }
     return applyCapabilityPolicy({'families': families}, policy);
-  }
-
-  Future<dynamic> getBestKey({
-    String? email,
-    String? identityId,
-    String? purpose,
-    String? keyId,
-    Map<String, dynamic>? capabilities,
-    Map<String, String> capabilityPolicy = const {},
-  }) async {
-    final sha256 = (identityId != null && identityId.isNotEmpty)
-        ? identityId
-        : emailSha256Hex(email ?? '');
-    return getBestKeyForIdentity(
-      identityId: sha256,
-      purpose: purpose,
-      keyId: keyId,
-      capabilities: capabilities,
-      capabilityPolicy: capabilityPolicy,
-    );
-  }
-
-  /// Signing keys are private. Discovery does not store or return them.
-  Future<Map<String, dynamic>> getSigningKey({
-    String? email,
-    String? identityId,
-    String? keyId,
-    Map<String, dynamic>? capabilities,
-    Map<String, String> capabilityPolicy = const {},
-  }) async {
-    throw PubkeyException(
-      ErrorCodes.invalidRequest,
-      'Signing keys are not served by Discovery',
-    );
   }
 
   /// Gated verify-key fetch. [keyId] is the id of the key that signed.
@@ -488,8 +452,8 @@ class PubkeyClient {
     final unsalted = (email != null && email.trim().isNotEmpty)
         ? emailSha256Hex(email)
         : identityId;
-    final selected = await getBestKey(
-      identityId: unsalted,
+    final selected = await getBestKeyForIdentity(
+      identityId: unsalted ?? '',
       purpose: Purposes.verify,
       keyId: keyId,
       capabilities: const {'families': {}},
@@ -508,9 +472,6 @@ class PubkeyClient {
     requireMailboxSha256(sha);
     return sha;
   }
-
-  String encodeIdentityPath(String identityId) =>
-      encodeMailboxSha256Path(identityId);
 
   String _discoveryLocator(String mailboxOrSha256) {
     if (RegExp(r'^[0-9a-f]{64}$').hasMatch(mailboxOrSha256)) {
@@ -652,66 +613,6 @@ class PubkeyClient {
     return DiscoveryChallenge.fromJson(Map<String, dynamic>.from(data));
   }
 
-  /// Compatibility: send mailbox OTP for first-device enroll via challenges API
-  /// when [useGenericChallenges] is true; otherwise legacy `/v1/msk/enroll`.
-  Future<dynamic> sendOtp({
-    required String email,
-    required List<int> mskPublicKey,
-    bool useGenericChallenges = false,
-  }) {
-    throw PubkeyException(
-      ErrorCodes.invalidRequest,
-      'Mailbox OTP is requested from the mailer, not the Discovery host',
-    );
-  }
-
-  /// Compatibility: verify mailbox OTP. Prefer [verifyEnroll] for full arming.
-  Future<DiscoveryChallenge> verifyOtp({
-    required String email,
-    required String challengeId,
-    required String otp,
-  }) {
-    return respondToChallenge(
-      mailbox: email,
-      challengeId: challengeId,
-      response: {'code': otp},
-    );
-  }
-
-  Future<dynamic> requestVaultRecover({required String email}) {
-    throw PubkeyException(
-      ErrorCodes.otpNotDeviceEnrollment,
-      'OTP cannot recover a vault or enroll a device',
-    );
-  }
-
-  Future<dynamic> verifyVaultRecover({
-    required String email,
-    required String otp,
-  }) {
-    return requestVaultRecover(email: email);
-  }
-
-  String identityState({
-    required bool principalExists,
-    bool localMsk = false,
-    bool? deviceAuthorized,
-    String? enrollmentState,
-    String? recoveryState,
-    bool vaultSyncing = false,
-    bool? historicalKeysAvailable,
-  }) {
-    return resolveIdentityUxState(
-      principalExists: principalExists,
-      localMsk: localMsk,
-      deviceAuthorized: deviceAuthorized,
-      enrollmentState: enrollmentState,
-      recoveryState: recoveryState,
-      vaultSyncing: vaultSyncing,
-      historicalKeysAvailable: historicalKeysAvailable,
-    );
-  }
-
   void assertNoSilentMsk({
     required bool principalExists,
     required bool localMsk,
@@ -727,30 +628,6 @@ class PubkeyClient {
         'Existing identity requires device transfer or explicit recovery',
       );
     }
-  }
-
-  Future<dynamic> beginIdentityRecovery({
-    required String identityId,
-    required List<int> mskPublicKey,
-  }) {
-    return replaceMskForIdentity(
-      identityId: identityId,
-      mskPublicKey: mskPublicKey,
-    );
-  }
-
-  Future<dynamic> replaceMasterSigningKey({
-    required String identityId,
-    required String otpGrant,
-    required KeyRef mskKey,
-    Map<String, dynamic>? device,
-  }) {
-    return verifyReplaceForIdentity(
-      identityId: identityId,
-      otpGrant: otpGrant,
-      mskKey: mskKey,
-      device: device,
-    );
   }
 
   /// Directory lookup. `sha256` is the unsalted mailbox hash for every purpose.
@@ -809,27 +686,8 @@ class PubkeyClient {
         )
         .join('&');
     final url = joinUrl(readBaseUrl, '/v1/keys?$query');
-    assertPubkeyWireHasNoMailbox(url: url, body: null);
+    assertNoMailboxAddress(url: url, body: null);
     return pubkeyRequest(dio, url);
-  }
-
-  /// The directory no longer stores a pending MSK. This only validates
-  /// input; the key is sent with [verifyEnrollForIdentity]. Request the OTP
-  /// with the same key so the grant names it (`msk_jkt`).
-  @Deprecated('Pass mskPublicKey to MailerClient.requestOtp and verify instead')
-  Future<dynamic> enrollMskForIdentity({
-    String? email,
-    String? identityId,
-    String? vaultId,
-    required List<int> mskPublicKey,
-  }) async {
-    final directory = email != null && email.trim().isNotEmpty;
-    if (!directory) {
-      requireIdentityId(identityId ?? '');
-      requireIdentityId(vaultId ?? '');
-    }
-    _requireMskPublicKey(mskPublicKey);
-    return const {'status': 'deferred'};
   }
 
   static Uint8List _requireMskPublicKey(List<int>? key) {
@@ -853,7 +711,7 @@ class PubkeyClient {
   /// Posts a single-call arm. A directory without `/v1/msk/arm` answers 404
   /// for the route; surface that as an upgrade error, not an unknown mailbox.
   Future<dynamic> _postArm(String url, Map<String, dynamic> body) async {
-    assertPubkeyWireHasNoMailbox(url: url, body: body);
+    assertNoMailboxAddress(url: url, body: body);
     try {
       return await pubkeyRequest(
         dio,
@@ -927,17 +785,6 @@ class PubkeyClient {
       'msk_proof': proof,
       if (firstDevice != null) 'first_device': firstDevice,
     });
-  }
-
-  /// See [enrollMskForIdentity]: no pending state, input check only.
-  @Deprecated('Pass mskPublicKey to MailerClient.requestOtp and verify instead')
-  Future<dynamic> replaceMskForIdentity({
-    required String identityId,
-    required List<int> mskPublicKey,
-  }) async {
-    requireIdentityId(identityId);
-    _requireMskPublicKey(mskPublicKey);
-    return const {'status': 'deferred'};
   }
 
   /// `POST /v1/msk/replace/arm`. [mskPublicKey] defaults to

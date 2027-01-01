@@ -168,10 +168,3 @@ Uint8List sha256Bytes(Object data) {
   final encoded = data is String ? utf8.encode(data) : data as List<int>;
   return ProtocolDigest.sha256(encoded);
 }
-
-String textToUuidV8(String value) => sha256ToUuidV8(sha256Bytes(value));
-
-int uuidLast16Bits(String uuid) {
-  final hex = uuid.replaceAll('-', '');
-  return int.parse(hex.substring(28, 32), radix: 16);
-}

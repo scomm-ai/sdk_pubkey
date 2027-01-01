@@ -133,38 +133,7 @@ void main() {
     });
   });
 
-  group('CryptoProviderRegistry', () {
-    test('selects the software provider for Ed25519', () async {
-      final registry = createCryptoRegistry([opensslCrypto()]);
-      final provider = await registry.select(
-        operation: CryptoOperations.sign,
-        algorithm: 'ed25519',
-      );
-      expect(provider.id, 'openssl');
-    });
-
-    test('does not silently create software keys when hardware is required', () async {
-      final registry = CryptoProviderRegistry([
-        opensslCrypto(),
-        _Unavailable('apple'),
-      ]);
-      expect(
-        () => registry.select(
-          operation: CryptoOperations.sign,
-          algorithm: 'ed25519',
-          protection: KeyProtection.hardwareBacked,
-          protectionLevel: RequirementLevels.required,
-        ),
-        throwsA(
-          isA<PubkeyException>().having(
-            (e) => e.code,
-            'code',
-            ErrorCodes.hardwareProtectionUnavailable,
-          ),
-        ),
-      );
-    });
-
+  group('capabilities', () {
     test('maps primitives to protocol families without inventing PGP/S/MIME', () async {
       final caps = await protocolCapabilitiesFromProvider(opensslCrypto());
       expect(caps['families']['pgp'], isNull);

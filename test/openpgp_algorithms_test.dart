@@ -29,7 +29,6 @@ void main() {
     test('High names count as PQC', () {
       expect(OpenPgpAlgorithms.isPqcCatalogName('openpgp-mldsa87-ed448'), isTrue);
       expect(OpenPgpAlgorithms.isPqcCatalogName('openpgp-mlkem1024-x448'), isTrue);
-      expect(OpenPgpRfc9980.isPqcCatalogName('openpgp-mlkem1024-x448'), isTrue);
     });
   });
 
@@ -42,7 +41,7 @@ void main() {
       writeBaseUrl: 'https://api.pubkey.test',
     );
     final capabilities = {
-      'families': {Families.pgp: client.pgpEngine.advertisedAlgorithms},
+      'families': {Families.pgp: client.pgpAlgorithms},
     };
     final high = {
       'family': Families.pgp,
@@ -110,7 +109,7 @@ void main() {
       writeBaseUrl: 'https://api.pubkey.test',
     );
     expect(
-      client.pgpEngine.advertisedAlgorithms,
+      client.pgpAlgorithms,
       contains(OpenPgpAlgorithms.mlkem768X25519),
     );
   });
@@ -123,7 +122,7 @@ void main() {
       writeBaseUrl: 'https://api.pubkey.test',
     );
     expect(
-      client.pgpEngine.advertisedAlgorithms,
+      client.pgpAlgorithms,
       contains(OpenPgpAlgorithms.mlkem768X25519),
     );
   });
@@ -135,15 +134,15 @@ void main() {
       writeBaseUrl: 'https://api.pubkey.test',
     );
     expect(
-      client.smimeEngine.advertisedAlgorithms,
+      client.smimeAlgorithms,
       containsAll(SmimeAlgorithms.classicalAdvertised),
     );
     expect(
-      client.smimeEngine.advertisedAlgorithms,
+      client.smimeAlgorithms,
       contains(SmimeAlgorithms.ed25519),
     );
     expect(
-      client.smimeEngine.advertisedAlgorithms,
+      client.smimeAlgorithms,
       contains(SmimeAlgorithms.mlkem768X25519),
     );
   });

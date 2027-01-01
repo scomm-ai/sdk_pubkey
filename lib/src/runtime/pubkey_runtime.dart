@@ -7,8 +7,6 @@ import '../client/pubkey_client.dart';
 import '../config/pubkey_config.dart';
 import '../constants.dart';
 import '../crypto/provider.dart';
-import '../engines/pgp.dart';
-import '../engines/smime.dart';
 import '../errors.dart';
 
 /// Per-account discovery / mailer / MSK runtime.
@@ -128,31 +126,14 @@ PubkeyRuntime createPubkeyRuntime(
   String? readBaseUrl,
   String? writeBaseUrl,
   String? mailerBaseUrl,
-  // Ignored: vault host is `scomm_vault_client.VaultHostClient`.
-  String? vaultBaseUrl,
-  // Ignored: DeviceKeyStore removed with the vault split.
-  Object? store,
   bool rfc9980Ready = true,
 }) {
-  final pgp = DelegatingPgpEngine(
-    advertisedAlgorithms: OpenPgpAlgorithms.advertised(
-      rfc9980Ready: rfc9980Ready,
-    ),
-    encrypt: _unsupportedEncrypt,
-    decrypt: _unsupportedDecrypt,
-  );
-  final smime = DelegatingSmimeEngine(
-    advertisedAlgorithms: SmimeAlgorithms.advertised(pqcReady: rfc9980Ready),
-    encrypt: _unsupportedEncrypt,
-    decrypt: _unsupportedDecrypt,
-  );
-  final client = PubkeyClient(
+  final client = createDiscoveryPubkeyClient(
     crypto: crypto,
-    pgpEngine: pgp,
-    smimeEngine: smime,
     readBaseUrl: readBaseUrl,
     writeBaseUrl: writeBaseUrl,
     dio: dio,
+    rfc9980Ready: rfc9980Ready,
   );
   return PubkeyRuntime._(
     accountEmail: email,
@@ -165,27 +146,6 @@ PubkeyRuntime createPubkeyRuntime(
   );
 }
 
-Never _engineUnused() {
-  throw PubkeyException(
-    ErrorCodes.unsupportedAlgorithm,
-    'Mail encrypt/decrypt uses a dedicated OpenPGP engine, not the Discovery engine facade',
-  );
-}
-
-Future<List<int>> _unsupportedEncrypt({
-  required List<int> plaintext,
-  required List<int> recipientPublicKey,
-  String? algorithm,
-}) async =>
-    _engineUnused();
-
-Future<List<int>> _unsupportedDecrypt({
-  required List<int> ciphertext,
-  required List<int> privateKey,
-  String? algorithm,
-}) async =>
-    _engineUnused();
-
 /// Builds a [PubkeyClient] wired to [email]'s cached [PubkeyRuntime].
 PubkeyClient createPubkeyClient(String email) =>
     PubkeyRuntime.instance(email: email).client;
@@ -195,26 +155,13 @@ PubkeyClient createDiscoveryPubkeyClient({
   required CryptoProvider crypto,
   String? readBaseUrl,
   String? writeBaseUrl,
-  String? vaultBaseUrl,
   Dio? dio,
   bool rfc9980Ready = true,
 }) {
-  final pgp = DelegatingPgpEngine(
-    advertisedAlgorithms: OpenPgpAlgorithms.advertised(
-      rfc9980Ready: rfc9980Ready,
-    ),
-    encrypt: _unsupportedEncrypt,
-    decrypt: _unsupportedDecrypt,
-  );
-  final smime = DelegatingSmimeEngine(
-    advertisedAlgorithms: SmimeAlgorithms.advertised(pqcReady: rfc9980Ready),
-    encrypt: _unsupportedEncrypt,
-    decrypt: _unsupportedDecrypt,
-  );
   return PubkeyClient(
     crypto: crypto,
-    pgpEngine: pgp,
-    smimeEngine: smime,
+    pgpAlgorithms: OpenPgpAlgorithms.advertised(rfc9980Ready: rfc9980Ready),
+    smimeAlgorithms: SmimeAlgorithms.advertised(pqcReady: rfc9980Ready),
     readBaseUrl: readBaseUrl,
     writeBaseUrl: writeBaseUrl,
     dio: dio,

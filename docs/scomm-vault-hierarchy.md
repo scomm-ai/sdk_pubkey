@@ -1,6 +1,7 @@
 # SComm vault hierarchy (master)
 
-SComm is the live vault implementation. CKVF (`package:ckvf` in
+This describes the older design in `packages/scomm_vault_client`. The live
+vault of the app is in `scomm-crypto` (`crates/scomm-vault`). CKVF (`package:ckvf` in
 [scomm-public/ckvf](https://github.com/scomm-public/ckvf)) is the
 SComm.AI-maintained portable container. Wire format for hosted
 generations stays SComm opaque ciphertext + MSK signature. `package:ckvf` is

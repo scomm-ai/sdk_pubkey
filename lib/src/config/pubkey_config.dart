@@ -13,10 +13,6 @@ abstract final class PubkeyConfig {
   /// port 3000). Only the mailer may receive a plaintext mailbox.
   static const mailerBaseUrl = String.fromEnvironment('PUBKEY_MAILER_BASE_URL');
 
-  /// Optional operator vault host. SComm clients do not set this. Empty
-  /// unless `PUBKEY_VAULT_BASE_URL` is set. Unlock does not use it.
-  static const vaultBaseUrl = String.fromEnvironment('PUBKEY_VAULT_BASE_URL');
-
   /// Returns [value] when it is a non-empty origin; otherwise throws.
   ///
   /// Empty / omitted config must not fall back to a default host.

@@ -1,6 +1,4 @@
 import 'openssl_crypto.dart';
-import 'dart:typed_data';
-
 import 'package:secmail_pubkey_sdk/secmail_pubkey_sdk.dart';
 import 'package:test/test.dart';
 
@@ -39,57 +37,17 @@ void main() {
     });
   });
 
-  group('OpenPgpRfc9980', () {
-    test('detects RFC 9980 ML-KEM in a v4 public-key packet', () {
-      // Old-format tag 6, 1-octet length, v4 key with algorithm 35.
-      final packet = Uint8List.fromList([
-        0x98, 6,
-        4, 0, 0, 0, 1,
-        OpenPgpAlgorithms.rfc9980MlKem768X25519Id,
-      ]);
-      expect(OpenPgpRfc9980.looksLikeRfc9980(packet), isTrue);
-      expect(OpenPgpRfc9980.looksLikeLibrePgpKyber(packet), isFalse);
-    });
-
-    test('rejects algorithm 30 on a version 4 key', () {
-      final packet = Uint8List.fromList([
-        0x98, 6,
-        4, 0, 0, 0, 1,
-        OpenPgpAlgorithms.rfc9980MlDsa65Ed25519Id,
-      ]);
-      expect(OpenPgpRfc9980.looksLikeRfc9980(packet), isFalse);
-      expect(OpenPgpAlgorithms.isRfc9980Id(31), isTrue);
-      expect(OpenPgpAlgorithms.isRfc9980Id(36), isTrue);
-    });
-
-    test('detects LibrePGP Kyber algorithm 105', () {
-      final packet = Uint8List.fromList([
-        0x98, 6,
-        4, 0, 0, 0, 1,
-        OpenPgpAlgorithms.librePgpKyber768X25519Id,
-      ]);
-      expect(OpenPgpRfc9980.looksLikeLibrePgpKyber(packet), isTrue);
-      expect(OpenPgpRfc9980.looksLikeRfc9980(packet), isFalse);
-    });
+  test('algorithm 35 is allowed on version 4, the others only on version 6', () {
+    expect(OpenPgpAlgorithms.acceptsRfc9980(version: 4, algorithmId: 35), isTrue);
+    expect(OpenPgpAlgorithms.acceptsRfc9980(version: 4, algorithmId: 30), isFalse);
+    expect(OpenPgpAlgorithms.acceptsRfc9980(version: 6, algorithmId: 30), isTrue);
+    expect(OpenPgpAlgorithms.acceptsRfc9980(version: 6, algorithmId: 105), isFalse);
+    expect(OpenPgpAlgorithms.isLibrePgpKyberId(105), isTrue);
   });
 
-  test('registry lists OpenPGP PQC under family pgp', () {
-    expect(getAlgorithm(OpenPgpAlgorithms.mldsa65Ed25519)?.family, Families.pgp);
-    expect(getAlgorithm(OpenPgpAlgorithms.mlkem768X25519)?.family, Families.pgp);
-    expect(getAlgorithm('smime-mlkem-768')?.family, Families.smime);
-    expect(getAlgorithm('pqc-mlkem-768')?.family, Families.smime);
-    expect(
-      getAlgorithm(OpenPgpAlgorithms.mlkem768X25519)?.algorithmClass,
-      AlgorithmClasses.pqc,
-    );
-    expect(getAlgorithm('openpgp-rsa4096')?.algorithmClass, AlgorithmClasses.rsa);
-    expect(getAlgorithm('openpgp-ed25519')?.algorithmClass, AlgorithmClasses.ecc);
-    expect(
-      listAlgorithms(Families.pgp).map((e) => e.algorithm),
-      containsAll([
-        OpenPgpAlgorithms.mldsa65Ed25519,
-        OpenPgpAlgorithms.mlkem768X25519,
-      ]),
-    );
+  test('algorithm names are sorted into RSA, ECC and PQC', () {
+    expect(algorithmClassOf(OpenPgpAlgorithms.mlkem768X25519), AlgorithmClasses.pqc);
+    expect(algorithmClassOf('openpgp-rsa4096'), AlgorithmClasses.rsa);
+    expect(algorithmClassOf('openpgp-ed25519'), AlgorithmClasses.ecc);
   });
 }
