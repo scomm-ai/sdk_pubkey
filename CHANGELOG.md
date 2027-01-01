@@ -20,6 +20,8 @@
 - **BREAKING:** removed the Rust vault-host client `crates/scomm-vault`. The
   Dart one stays in `packages/scomm_vault_client`; the app's vault is in
   `scomm-crypto`.
+- **BREAKING:** removed the JavaScript lookup client `packages/js`
+  (`@scomm/discovery`), which is not on npm.
 - `parseGrantV1` lives in `scomm_vault_client` only, with the strict checks.
 - `scomm_vault_client` is a dev dependency; `vault_dev` moved to `tool/`.
 - Key lookup no longer drops published ECDH P-256, P-384 and P-521 keys

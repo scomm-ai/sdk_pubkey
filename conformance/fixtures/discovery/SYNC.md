@@ -12,5 +12,4 @@ Copy-Item "$proto\examples\v1\api\signing-vectors.json" `
 # pubkey/vendor/discovery-protocol/DISCOVERY_PROTOCOL_VERSION.json
 ```
 
-After sync: `dart test test/discovery_api_test.dart` and
-`cd packages/js; npm test`.
+After sync: `dart test test/discovery_api_test.dart`.

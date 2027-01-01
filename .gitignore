@@ -15,10 +15,6 @@ doc/api/
 *.js.deps
 *.js.map
 
-# Compiled JS from packages/js (sources are TypeScript)
-packages/js/dist/
-packages/js/node_modules/
-
 .flutter-plugins
 .flutter-plugins-dependencies
 
