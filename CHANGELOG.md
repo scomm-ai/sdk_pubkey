@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ErrorCodes` names every code the directory sends, for example `rateLimited`.
 - New: `rankArtifacts` (all usable keys, best first), the S/MIME `chain` in
   `encryptionArtifactsForSelection`, `MailerOtpPurpose.resetEncryption`, and
   `rawPopSigner` for a key that signs its proof with one plain signature.

@@ -145,6 +145,64 @@ void main() {
     expect(await crypto.verify(publicKey, canonical, fixtureSig), isFalse);
   });
 
+  // A copy of the codes the directory sends (`pubkey`, src). Left out: codes
+  // it always hides as `not_found`, its CAPTCHA (not connected) and CORS.
+  test('every code of the directory has a name', () {
+    const directory = {
+      'capability_mismatch',
+      'challenge_already_used',
+      'challenge_expired',
+      'challenge_failed',
+      'conflict',
+      'email_not_canonical',
+      'email_undeliverable',
+      'email_unverified',
+      'idtoken_challenge_invalid',
+      'idtoken_email_mismatch',
+      'idtoken_email_unverified',
+      'idtoken_invalid',
+      'idtoken_not_supported',
+      'idtoken_replayed',
+      'idtoken_subject_mismatch',
+      'idtoken_unavailable',
+      'internal_error',
+      'invalid_certificate_chain',
+      'invalid_email',
+      'invalid_otp',
+      'invalid_proof_of_possession',
+      'invalid_public_key',
+      'invalid_request',
+      'invalid_revocation_reason',
+      'invalid_signature',
+      'key_id_conflict',
+      'mailbox_mismatch',
+      'master_key_already_armed',
+      'master_key_not_armed',
+      'master_key_replacement_requires_otp',
+      'master_key_stale',
+      'master_key_unchanged',
+      'method_not_allowed',
+      'nonce_replayed',
+      'not_found',
+      'otp_grant_invalid',
+      'otp_invalid',
+      'payload_too_large',
+      'precondition_failed',
+      'principal_mismatch',
+      'rate_limited',
+      'schema_validation_failed',
+      'scomm_key_id_collision',
+      'timestamp_out_of_window',
+      'unauthorized',
+      'unsupported_algorithm',
+      'unsupported_protocol_version',
+      'unsupported_type',
+      'unsupported_version',
+    };
+    expect(directory.difference(ErrorCodes.all.toSet()), isEmpty);
+    expect(ErrorCodes.all.toSet(), hasLength(ErrorCodes.all.length));
+  });
+
   test('error codes include required machine-readable values', () {
     for (final code in [
       'invalid_signature',

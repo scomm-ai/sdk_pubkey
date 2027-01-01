@@ -61,6 +61,30 @@ abstract final class ErrorCodes {
   static const idTokenEmailMismatch = 'idtoken_email_mismatch';
   static const idTokenSubjectMismatch = 'idtoken_subject_mismatch';
 
+  // Other answers of the directory. `test/conformance_test.dart` has its list.
+  static const challengeAlreadyUsed = 'challenge_already_used';
+  static const conflict = 'conflict';
+  static const emailUndeliverable = 'email_undeliverable';
+  static const emailUnverified = 'email_unverified';
+  static const idTokenUnavailable = 'idtoken_unavailable';
+  static const internalError = 'internal_error';
+  static const invalidCertificateChain = 'invalid_certificate_chain';
+  static const invalidOtp = 'invalid_otp';
+  static const invalidRevocationReason = 'invalid_revocation_reason';
+  static const mailboxMismatch = 'mailbox_mismatch';
+  static const masterKeyAlreadyArmed = 'master_key_already_armed';
+  static const masterKeyStale = 'master_key_stale';
+  static const masterKeyUnchanged = 'master_key_unchanged';
+  static const methodNotAllowed = 'method_not_allowed';
+  static const notFound = 'not_found';
+  static const payloadTooLarge = 'payload_too_large';
+  static const preconditionFailed = 'precondition_failed';
+  static const rateLimited = 'rate_limited';
+  static const schemaValidationFailed = 'schema_validation_failed';
+  static const unauthorized = 'unauthorized';
+  static const unsupportedType = 'unsupported_type';
+  static const unsupportedVersion = 'unsupported_version';
+
   static const List<String> all = [
     invalidSignature,
     unknownPrincipal,
@@ -101,6 +125,33 @@ abstract final class ErrorCodes {
     idTokenEmailUnverified,
     idTokenEmailMismatch,
     idTokenSubjectMismatch,
+    scommKeyIdCollision,
+    deviceNotAuthorized,
+    otpNotDeviceEnrollment,
+    unsupportedStructureVersion,
+    directoryUpgradeRequired,
+    challengeAlreadyUsed,
+    conflict,
+    emailUndeliverable,
+    emailUnverified,
+    idTokenUnavailable,
+    internalError,
+    invalidCertificateChain,
+    invalidOtp,
+    invalidRevocationReason,
+    mailboxMismatch,
+    masterKeyAlreadyArmed,
+    masterKeyStale,
+    masterKeyUnchanged,
+    methodNotAllowed,
+    notFound,
+    payloadTooLarge,
+    preconditionFailed,
+    rateLimited,
+    schemaValidationFailed,
+    unauthorized,
+    unsupportedType,
+    unsupportedVersion,
   ];
 }
 
