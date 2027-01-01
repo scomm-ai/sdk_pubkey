@@ -48,16 +48,15 @@ bool isPubkeyTimeoutError(DioException error) {
       error.type == DioExceptionType.sendTimeout;
 }
 
+/// No answer arrived, or it was cut off. The server may still have applied
+/// the request.
 bool isPubkeyUnreachableError(DioException error) {
   if (error.response != null || isPubkeyTlsError(error)) return false;
-  if (isPubkeyTimeoutError(error)) return false;
-  if (error.type == DioExceptionType.connectionError) return true;
-  final text = '${error.message} ${error.error}'.toLowerCase();
-  return text.contains('connection failed') ||
-      text.contains('connection refused') ||
-      text.contains('connection reset') ||
-      text.contains('socketexception') ||
-      text.contains('failed host lookup');
+  if (isPubkeyTimeoutError(error) || error.type == DioExceptionType.cancel) {
+    return false;
+  }
+  // An [Error] is a fault in this program, not on the network.
+  return error.error is! Error;
 }
 
 /// Connection, timeout, or TLS — anything with no HTTP response.

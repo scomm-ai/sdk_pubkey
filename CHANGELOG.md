@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An answer that is cut off is reported as `pubkey_unreachable`, after the
+  usual retries, and no longer as `server_error`.
 - `MailerClient.verifyOtp` reports a wrong code as `otp_invalid` and an old one
   as `otp_expired`. The directory's own names for them have constants.
 - **BREAKING:** removed code that had no user:

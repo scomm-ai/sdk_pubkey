@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'openssl_crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:secmail_pubkey_sdk/src/errors.dart';
@@ -42,6 +44,46 @@ void main() {
     );
     expect(isPubkeyUnreachableError(err), isTrue);
     expect(isPubkeyTlsError(err), isFalse);
+  });
+
+  // A real socket: what dio reports here is not something to guess.
+  test('an answer cut off halfway is unreachable, after retries', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    var requests = 0;
+    server.listen((socket) {
+      socket.listen((_) async {
+        requests += 1;
+        socket.write(
+          'HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n'
+          'content-length: 500\r\n\r\n{"scomm_key_id":',
+        );
+        await socket.flush();
+        socket.destroy();
+      }, onError: (_) {});
+    });
+    await expectLater(
+      pubkeyRequest(createPubkeyDio(), 'http://127.0.0.1:${server.port}/v1/x'),
+      throwsA(
+        isA<PubkeyException>()
+            .having((error) => error.code, 'code', ErrorCodes.pubkeyUnreachable)
+            .having((error) => error.status, 'status', 0),
+      ),
+    );
+    expect(requests, 4);
+  });
+
+  test('a fault of this program and a cancel are not unreachable', () {
+    expect(
+      isPubkeyUnreachableError(
+        _dio(type: DioExceptionType.unknown, error: ArgumentError('body')),
+      ),
+      isFalse,
+    );
+    expect(
+      isPubkeyUnreachableError(_dio(type: DioExceptionType.cancel)),
+      isFalse,
+    );
   });
 
   test('timeout is classified separately', () {
