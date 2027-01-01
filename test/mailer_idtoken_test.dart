@@ -222,6 +222,27 @@ void main() {
     );
   });
 
+  test('an encryption reset names the MSK and its own purpose', () async {
+    Map? sent;
+    final client = clientWith((options) {
+      sent = options.data as Map;
+      return {'id': 'c1'};
+    });
+    const email = 'user@gmail.com';
+    const purpose = MailerOtpPurpose.resetEncryption;
+    await expectLater(
+      client.requestOtp(email: email, purpose: purpose),
+      throwsA(isA<PubkeyException>()),
+    );
+    await client.requestOtp(
+      email: email,
+      purpose: purpose,
+      mskPublicKey: Uint8List(32),
+    );
+    expect(sent!['purpose'], endsWith('/operations/msk/reset-encryption/v1'));
+    expect(sent!['msk_jkt'], mailerMskJkt(Uint8List(32)));
+  });
+
   test('a wrong and an old code get the names the apps show', () async {
     const named = {
       ('challenge_failed', 401): 'otp_invalid',

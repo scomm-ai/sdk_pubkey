@@ -83,6 +83,12 @@ class DiscoveryDocument {
         'key_id': index++,
         'published_key_id': key['keyId'],
         'public_material': material,
+        // S/MIME only: the certificates between the key's own and its root.
+        if (key['chain'] case final List<dynamic> chain)
+          'chain': [
+            for (final cert in chain)
+              if (cert is String && cert.isNotEmpty) cert,
+          ],
       });
     }
     return out;

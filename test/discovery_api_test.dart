@@ -161,6 +161,69 @@ void main() {
       expect(selected['public_material'], 'pqc-material');
     });
 
+    test('the artifact carries the S/MIME chain', () {
+      final doc = DiscoveryDocument.fromJson({
+        'capabilities': {
+          'crypto': {
+            'encryption': {
+              'keys': [
+                {
+                  'family': 'smime',
+                  'publicKey': 'cert',
+                  'algorithms': ['smime-x25519'],
+                  'chain': ['intermediate', '', 7],
+                },
+                {
+                  'family': 'openpgp',
+                  'publicKey': 'pgp',
+                  'algorithms': ['openpgp-cv25519'],
+                },
+              ],
+            },
+          },
+        },
+      });
+      final artifacts = doc.encryptionArtifactsForSelection();
+      expect(artifacts.first['chain'], ['intermediate']);
+      expect(artifacts.last.containsKey('chain'), isFalse);
+    });
+
+    test('rankArtifacts lists every usable key, best first', () {
+      Map<String, dynamic> key(int id, String family, String algorithm) => {
+            'key_id': id,
+            'family': family,
+            'algorithm': algorithm,
+            'purpose': Purposes.encryption,
+          };
+      final artifacts = [
+        key(1, 'pgp', 'openpgp-cv25519'),
+        key(2, 'pgp', 'openpgp-cv25519'),
+        key(3, 'smime', 'smime-x25519'),
+        key(4, 'pgp', 'openpgp-mlkem768-x25519'),
+        key(5, 'pgp', 'openpgp-not-supported'),
+      ];
+      const capabilities = {
+        'families': {
+          'pgp': ['openpgp-cv25519', 'openpgp-mlkem768-x25519'],
+          'smime': ['smime-x25519'],
+        },
+      };
+      List<Object?> order([Map<String, dynamic>? preferences]) => [
+            for (final artifact
+                in rankArtifacts(artifacts, capabilities, preferences))
+              artifact['key_id'],
+          ];
+      expect(order(), [4, 3, 2, 1]);
+      expect(
+        order({
+          'preferred_family': 'pgp',
+          'preferred_algorithm': 'openpgp-cv25519',
+        }),
+        [1, 4, 3, 2],
+      );
+      expect(rankArtifacts(artifacts, const {}), isEmpty);
+    });
+
     test('unsupported families yield null (no keys.first fallback)', () {
       final selected = dualPublishDoc().selectBestEncryptionKey({
         'families': {

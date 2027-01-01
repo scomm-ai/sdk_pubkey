@@ -162,5 +162,40 @@ void main() {
       expect(proof['value'], isNotEmpty);
       expect(proof.containsKey('ed25519_value'), isFalse);
     });
+
+    test('rawPopSigner sends one plain signature', () async {
+      final crypto = opensslCrypto();
+      final msk = await crypto.generateSigningKey('ed25519');
+      Map<String, dynamic>? capturedBody;
+      final dio = Dio();
+      dio.httpClientAdapter = _ScriptedAdapter((options) async {
+        capturedBody = (options.data as Map).cast<String, dynamic>();
+        return _jsonOk({'key_id': 1, 'status': 'active'});
+      });
+      final client = PubkeyClient(
+        crypto: crypto,
+        readBaseUrl: 'https://pubkey.test',
+        writeBaseUrl: 'https://api.pubkey.test',
+        dio: dio,
+      );
+      await client.setSigningKeyWithProof(
+        email: 'alice@example.com',
+        artifact: {
+          'family': 'smime',
+          'purpose': 'signing',
+          'algorithm': 'smime-mldsa65',
+          'public_material': encodeBase64Url(Uint8List(32)),
+        },
+        mskKey: msk,
+        rawPopSigner: (_) async => Uint8List.fromList(List.filled(8, 1)),
+      );
+      final sent =
+          ((capturedBody!['payload'] as Map)['artifacts'] as List).first as Map;
+      final proof = sent['self_signature'] as Map;
+      expect(proof, {
+        'algorithm': 'smime-mldsa65',
+        'value': encodeBase64Url(List.filled(8, 1)),
+      });
+    });
   });
 }

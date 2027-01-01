@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: `rankArtifacts` (all usable keys, best first), the S/MIME `chain` in
+  `encryptionArtifactsForSelection`, `MailerOtpPurpose.resetEncryption`, and
+  `rawPopSigner` for a key that signs its proof with one plain signature.
 - **BREAKING:** a signed change whose answer was lost is no longer reported as
   done (`reconciled_from_replay`) when the directory answers `nonce_replayed`.
   Retire, activate, revoke, withdraw and preferences are signed again once.

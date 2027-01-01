@@ -13,6 +13,9 @@ import '../identity.dart';
 abstract final class MailerOtpPurpose {
   static const enroll = 'enroll';
   static const replaceMsk = 'replace_msk';
+
+  /// Arms a new MSK and withdraws every published encryption key.
+  static const resetEncryption = 'reset_encryption';
   static const vaultOpen = 'vault_open';
   static const recoveryEnvelope = 'recovery_envelope';
   static const recoveryGeneration = 'recovery_generation';
@@ -122,6 +125,8 @@ class MailerClient {
         'https://discovery.scomm.ai/operations/msk/enroll/v1',
     MailerOtpPurpose.replaceMsk:
         'https://discovery.scomm.ai/operations/msk/replace/v1',
+    MailerOtpPurpose.resetEncryption:
+        'https://discovery.scomm.ai/operations/msk/reset-encryption/v1',
     MailerOtpPurpose.vaultOpen:
         'https://discovery.scomm.ai/operations/vault/open/v1',
     MailerOtpPurpose.vaultBackup:
@@ -146,8 +151,8 @@ class MailerClient {
   /// Always treats a uniform success as "a code was sent if this mailbox
   /// can be used." Does not distinguish unknown vs enrolled.
   ///
-  /// [mskPublicKey] is required for `enroll` and `replace_msk`: the grant
-  /// names that key (`msk_jkt`) and can arm no other.
+  /// [mskPublicKey] is required for `enroll`, `replace_msk` and
+  /// `reset_encryption`: the grant names that key (`msk_jkt`) and can arm no other.
   /// Returns the challenge id. The OTP itself is not in the response.
   Future<String> requestOtp({
     required String email,
@@ -192,7 +197,8 @@ class MailerClient {
 
   static void _requireArmingKey(String purpose, List<int>? mskPublicKey) {
     final arming = purpose == MailerOtpPurpose.enroll ||
-        purpose == MailerOtpPurpose.replaceMsk;
+        purpose == MailerOtpPurpose.replaceMsk ||
+        purpose == MailerOtpPurpose.resetEncryption;
     final length = mskPublicKey?.length;
     if (arming && length != 32 && length != 1984) {
       throw PubkeyException(

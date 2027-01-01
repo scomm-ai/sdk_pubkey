@@ -49,6 +49,16 @@ Map<String, dynamic>? selectBestArtifact(
   Map<String, dynamic>? capabilities, [
   Map<String, dynamic>? preferences,
   String? purpose,
+]) =>
+    rankArtifacts(artifacts, capabilities, preferences, purpose).firstOrNull;
+
+/// Every mutually supported artifact, best first: the preferred one, then
+/// post-quantum before classical, S/MIME before OpenPGP, then the newest.
+List<Map<String, dynamic>> rankArtifacts(
+  List<dynamic> artifacts,
+  Map<String, dynamic>? capabilities, [
+  Map<String, dynamic>? preferences,
+  String? purpose,
 ]) {
   final supported = <String>{};
   final families = capabilities?['families'];
@@ -84,22 +94,7 @@ Map<String, dynamic>? selectBestArtifact(
     }
   }
 
-  if (candidates.isEmpty) {
-    return null;
-  }
-
-  final preferredFamily = preferences?['preferred_family'];
-  final preferredAlgorithm = preferences?['preferred_algorithm'];
-  if (_wireFamilies.contains(preferredFamily)) {
-    for (final artifact in candidates) {
-      if (artifact['family'] == preferredFamily &&
-          (preferredAlgorithm == null ||
-              artifact['algorithm'] == preferredAlgorithm)) {
-        return artifact;
-      }
-    }
-  }
-
+  final listed = [...candidates];
   candidates.sort((a, b) {
     final pq =
         algorithmPreferenceRank(b['algorithm']) -
@@ -111,7 +106,22 @@ Map<String, dynamic>? selectBestArtifact(
     if (rank != 0) return rank;
     return (_asInt(b['key_id']) ?? 0) - (_asInt(a['key_id']) ?? 0);
   });
-  return candidates.first;
+  final preferredFamily = preferences?['preferred_family'];
+  final preferredAlgorithm = preferences?['preferred_algorithm'];
+  if (_wireFamilies.contains(preferredFamily)) {
+    // The first as listed, not as ranked.
+    for (final artifact in listed) {
+      if (artifact['family'] == preferredFamily &&
+          (preferredAlgorithm == null ||
+              artifact['algorithm'] == preferredAlgorithm)) {
+        candidates
+          ..remove(artifact)
+          ..insert(0, artifact);
+        break;
+      }
+    }
+  }
+  return candidates;
 }
 
 int? _asInt(Object? value) {

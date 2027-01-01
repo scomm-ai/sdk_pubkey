@@ -209,6 +209,8 @@ class PubkeyClient {
   ///
   /// [artifact] must contain `family`, `purpose` ('verify'), `algorithm`,
   /// and `public_material` (base64url); this method adds `self_signature`.
+  /// [rawPopSigner] returns that one signature for a key that [crypto] does
+  /// not hold (RSA, ECDSA, S/MIME ML-DSA).
   /// A local `signing` purpose is rewritten to `verify` before the proof
   /// is signed.
   Future<dynamic> setSigningKeyWithProof({
@@ -221,12 +223,15 @@ class PubkeyClient {
       Uint8List popBytes,
     )?
         compositePopSigner,
+    FutureOr<Uint8List> Function(Uint8List popBytes)? rawPopSigner,
   }) async {
     if (contentSigningKey == null &&
         openpgpPopSigner == null &&
-        compositePopSigner == null) {
+        compositePopSigner == null &&
+        rawPopSigner == null) {
       throw ArgumentError(
-        'contentSigningKey, openpgpPopSigner, or compositePopSigner is required',
+        'contentSigningKey, openpgpPopSigner, compositePopSigner, or '
+        'rawPopSigner is required',
       );
     }
     final wirePurpose = artifact['purpose'];
@@ -268,7 +273,9 @@ class PubkeyClient {
         'ed25519_value': encodeBase64Url(dual.ed25519),
       };
     } else {
-      final sig = await crypto.sign(contentSigningKey!, popBytes);
+      final sig = rawPopSigner != null
+          ? await rawPopSigner(popBytes)
+          : await crypto.sign(contentSigningKey!, popBytes);
       selfSignature = {
         'algorithm': artifact['algorithm'],
         'value': encodeBase64Url(sig),
