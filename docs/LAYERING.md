@@ -11,8 +11,7 @@ Applications (Flutter, browser, Outlook, webview mail)
                 │
                 ▼
      Discovery / Pubkey client SDKs (this repo)
-     Rust: crates/discovery (WASM from the same crate)
-     Dart: secmail_pubkey_sdk (Flutter binding of the same wire rules)
+     Dart: secmail_pubkey_sdk
                 │
                 │  depends on (format only)
                 ▼

@@ -15,6 +15,8 @@
     `CryptoProviderRegistry`, `keyCapabilities`, `HybridMsk`, the identity
     OPRF and CPace here (pairing keeps its own in `scomm_vault_client`),
     unused constants and error names, and `native/scomm_vault.dll`.
+- **BREAKING:** removed the Rust directory client `crates/discovery`
+  (`scomm-discovery`, with its WASM build). Use `secmail_pubkey_sdk`.
 - `parseGrantV1` lives in `scomm_vault_client` only, with the strict checks.
 - `scomm_vault_client` is a dev dependency; `vault_dev` moved to `tool/`.
 - Key lookup no longer drops published ECDH P-256, P-384 and P-521 keys
