@@ -216,17 +216,34 @@ class MailerClient {
         'Call requestOtp before verifyOtp',
       );
     }
-    final result = await pubkeyRequest(
-      dio,
-      joinUrl(
-        baseUrl,
-        '/v1/mailboxes/$sha256/challenges/$challengeId/responses',
-      ),
-      method: 'POST',
-      body: {
-        'response': {'code': otp.trim()},
-      },
-    );
+    final Object? result;
+    try {
+      result = await pubkeyRequest(
+        dio,
+        joinUrl(
+          baseUrl,
+          '/v1/mailboxes/$sha256/challenges/$challengeId/responses',
+        ),
+        method: 'POST',
+        body: {
+          'response': {'code': otp.trim()},
+        },
+      );
+    } on PubkeyException catch (error) {
+      final code = switch (error.code) {
+        ErrorCodes.challengeFailed => ErrorCodes.otpInvalid,
+        ErrorCodes.challengeExpired => ErrorCodes.otpExpired,
+        _ => null,
+      };
+      if (code == null) rethrow;
+      throw PubkeyException(
+        code,
+        error.message,
+        status: error.status,
+        serverTime: error.serverTime,
+        http: error.http,
+      );
+    }
     if (result is! Map) {
       throw PubkeyException(
         ErrorCodes.otpInvalid,

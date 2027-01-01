@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `MailerClient.verifyOtp` reports a wrong code as `otp_invalid` and an old one
+  as `otp_expired`. The directory's own names for them have constants.
 - **BREAKING:** removed code that had no user:
   - client methods that always threw or did nothing (`sendOtp`,
     `getSigningKey`, `requestVaultRecover`, `verifyVaultRecover`,

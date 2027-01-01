@@ -18,6 +18,11 @@ abstract final class ErrorCodes {
   static const capabilityMismatch = 'capability_mismatch';
   static const otpInvalid = 'otp_invalid';
   static const otpExpired = 'otp_expired';
+
+  /// The directory's own names for a wrong and an old code.
+  /// `MailerClient.verifyOtp` reports them as [otpInvalid] and [otpExpired].
+  static const challengeFailed = 'challenge_failed';
+  static const challengeExpired = 'challenge_expired';
   static const principalMismatch = 'principal_mismatch';
   static const invalidRequest = 'invalid_request';
   static const emailNotCanonical = 'email_not_canonical';
@@ -71,6 +76,8 @@ abstract final class ErrorCodes {
     capabilityMismatch,
     otpInvalid,
     otpExpired,
+    challengeFailed,
+    challengeExpired,
     principalMismatch,
     invalidRequest,
     emailNotCanonical,

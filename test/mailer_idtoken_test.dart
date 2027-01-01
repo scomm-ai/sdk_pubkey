@@ -222,6 +222,55 @@ void main() {
     );
   });
 
+  test('a wrong and an old code get the names the apps show', () async {
+    const named = {
+      ('challenge_failed', 401): 'otp_invalid',
+      ('challenge_expired', 400): 'otp_expired',
+      // Everything else keeps its own name.
+      ('rate_limited', 429): 'rate_limited',
+      ('challenge_already_used', 409): 'challenge_already_used',
+    };
+    for (final MapEntry(key: (code, status), value: name) in named.entries) {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) => handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.badResponse,
+              response: Response<dynamic>(
+                requestOptions: options,
+                statusCode: status,
+                data: {
+                  'error': {'code': code, 'message': 'from the server'},
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      final client = MailerClient(baseUrl: 'http://mailer.test', dio: dio)
+        ..rememberOtpChallenge(
+          email: 'user@gmail.com',
+          purpose: MailerOtpPurpose.enroll,
+          challengeId: 'c1',
+        );
+      await expectLater(
+        client.verifyOtp(
+          email: 'user@gmail.com',
+          otp: 'AbC12DeF345',
+          purpose: MailerOtpPurpose.enroll,
+        ),
+        throwsA(
+          isA<PubkeyException>()
+              .having((error) => error.code, 'code', name)
+              .having((error) => error.status, 'status', status)
+              .having((error) => error.message, 'message', 'from the server'),
+        ),
+      );
+    }
+  });
+
   test('error codes are listed for user-facing mapping', () {
     expect(ErrorCodes.all, contains(ErrorCodes.idTokenNotSupported));
     expect(ErrorCodes.all, contains(ErrorCodes.idTokenChallengeInvalid));
