@@ -14,15 +14,6 @@ const _httpsFailedMessage =
     'The Discovery Server was reached but HTTPS could not be established.';
 const _timeoutMessage = 'The Discovery Server did not respond in time.';
 
-/// Synthetic body returned when a signed write is retried after an uncertain
-/// delivery and the server rejects the replay of the same nonce. The first
-/// attempt almost certainly already applied; callers must not require
-/// response-specific fields (e.g. a freshly minted `key_id`) from this body.
-const Map<String, dynamic> reconciledFromReplayResponse = {
-  'ok': true,
-  'reconciled_from_replay': true,
-};
-
 String joinUrl(String base, String path) {
   return '${base.replaceAll(RegExp(r'/+$'), '')}$path';
 }
@@ -93,12 +84,9 @@ String newIdempotencyKey() {
 
 /// Shared HTTP helper for pubkey read/write URLs.
 ///
-/// When [reconcileReplayAfterConnectionFailure] is true (MSK-signed writes),
-/// a `nonce_replayed` / `replay_rejection` that arrives only after at least
-/// one connection/timeout failure in this call is treated as success: the
-/// server already accepted this exact signed envelope, and the client lost
-/// the original response. Without this, transport retries of the same body
-/// surface as user-visible failures even though the mutation applied.
+/// A lost connection is retried with the same body. For a signed body the
+/// server may then answer `nonce_replayed`. That only says that it saw the
+/// nonce, not that it applied the change, so it is thrown like any refusal.
 ///
 /// Sends `Idempotency-Key` unless [headers] already includes one.
 Future<dynamic> pubkeyRequest(
@@ -107,11 +95,9 @@ Future<dynamic> pubkeyRequest(
   String method = 'GET',
   Object? body,
   Map<String, String>? headers,
-  bool reconcileReplayAfterConnectionFailure = false,
 }) async {
   final requestHeaders = withIdempotencyKey(headers);
   Object? lastError;
-  var hadConnectionFailure = false;
   for (var attempt = 1; attempt <= _connectionAttempts; attempt++) {
     try {
       final response = await dio.request<dynamic>(
@@ -149,7 +135,6 @@ Future<dynamic> pubkeyRequest(
         );
       }
       if (isPubkeyUnreachableError(error) || isPubkeyTimeoutError(error)) {
-        hadConnectionFailure = true;
         if (attempt == _connectionAttempts) {
           break;
         }
@@ -157,17 +142,11 @@ Future<dynamic> pubkeyRequest(
         continue;
       }
       _captureFromDio(error);
-      final parsed = PubkeyException.fromResponse(
+      throw PubkeyException.fromResponse(
         error.response?.statusCode ?? 0,
         error.response?.data ?? {'message': error.message},
         http: _exchangeFromDio(error),
       );
-      if (reconcileReplayAfterConnectionFailure &&
-          hadConnectionFailure &&
-          parsed.isReplayRejection) {
-        return Map<String, dynamic>.from(reconciledFromReplayResponse);
-      }
-      throw parsed;
     }
   }
 

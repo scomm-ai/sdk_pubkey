@@ -20,6 +20,7 @@ abstract final class Operations {
   static const requestKeyChallenge = 'request_key_challenge';
   static const setEncryptionKey = 'set_encryption_key';
   static const retireKey = 'retire_key';
+  static const activateKey = 'activate_key';
   static const revokeKey = 'revoke_key';
   static const withdrawKey = 'withdraw_key';
   static const updatePreferences = 'update_preferences';

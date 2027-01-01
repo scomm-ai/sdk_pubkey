@@ -104,8 +104,8 @@ abstract final class ErrorCodes {
   ];
 }
 
-/// True for server codes that mean this exact signed envelope was already
-/// accepted within the nonce replay window.
+/// True for server codes that mean the server saw this nonce before. It spends
+/// the nonce before it applies the change, so the change may be missing.
 bool isPubkeyReplayRejection(String code) =>
     code == ErrorCodes.nonceReplayed || code == ErrorCodes.replayRejection;
 

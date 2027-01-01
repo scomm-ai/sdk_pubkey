@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **BREAKING:** a signed change whose answer was lost is no longer reported as
+  done (`reconciled_from_replay`) when the directory answers `nonce_replayed`.
+  Retire, activate, revoke, withdraw and preferences are signed again once.
+  After a lost arm, `GET /v1/msk` decides. Other changes throw the error, and
+  the caller publishes again with a new proof.
 - An answer that is cut off is reported as `pubkey_unreachable`, after the
   usual retries, and no longer as `server_error`.
 - `MailerClient.verifyOtp` reports a wrong code as `otp_invalid` and an old one

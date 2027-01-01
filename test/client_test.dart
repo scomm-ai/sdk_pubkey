@@ -172,7 +172,7 @@ void main() {
     });
 
     test(
-      'signed mutate treats nonce_replayed after connection drop as success',
+      'a key publish refused as a replay after a lost answer is not a success',
       () async {
         final crypto = opensslCrypto();
         final msk = await crypto.generateSigningKey('ed25519');
@@ -196,24 +196,166 @@ void main() {
           dio: dio,
         );
 
-        final result = await client.setKeys(
-          email: 'alice@example.com',
-          artifacts: [
-            {
-              'family': 'pgp',
-              'purpose': 'encryption',
-              'algorithm': 'openpgp-cv25519',
-              'public_material': 'dGVzdA',
-            },
-          ],
-          mskKey: msk,
+        await expectLater(
+          client.setKeys(
+            email: 'alice@example.com',
+            artifacts: [
+              {
+                'family': 'pgp',
+                'purpose': 'encryption',
+                'algorithm': 'openpgp-cv25519',
+                'public_material': 'dGVzdA',
+              },
+            ],
+            mskKey: msk,
+          ),
+          throwsA(
+            isA<PubkeyException>().having(
+              (error) => error.isReplayRejection,
+              'isReplayRejection',
+              isTrue,
+            ),
+          ),
         );
-
+        // Its proof is used up, so the SDK does not sign it again.
         expect(attempts, 2);
-        expect(result['reconciled_from_replay'], isTrue);
-        expect(result['ok'], isTrue);
       },
     );
+
+    test('a retire refused as a replay is signed again once', () async {
+      final crypto = opensslCrypto();
+      final msk = await crypto.generateSigningKey('ed25519');
+      final nonces = <String>[];
+      var applies = true;
+      final dio = Dio();
+      dio.httpClientAdapter = _ScriptedAdapter((options) async {
+        final nonce = (options.data as Map)['nonce'] as String;
+        final seen = nonces.contains(nonce);
+        nonces.add(nonce);
+        if (nonces.length == 1) {
+          throw DioException(
+            requestOptions: options,
+            type: DioExceptionType.connectionError,
+          );
+        }
+        if (seen || !applies) return _jsonError(ErrorCodes.nonceReplayed);
+        return _jsonOk({'scomm_key_id': 'K1', 'status': 'retired'});
+      });
+      final client = PubkeyClient(
+        crypto: crypto,
+        readBaseUrl: 'https://pubkey.test',
+        writeBaseUrl: 'https://api.pubkey.test',
+        dio: dio,
+      );
+      Future<dynamic> retire() => client.retireKey(
+            email: 'alice@example.com',
+            keyId: 'K1',
+            mskKey: msk,
+          );
+
+      final result = await retire();
+      expect(result['scomm_key_id'], 'K1');
+      expect(nonces, hasLength(3));
+      expect(nonces.toSet(), hasLength(2));
+
+      nonces.clear();
+      applies = false;
+      await expectLater(retire(), throwsA(isA<PubkeyException>()));
+      expect(nonces, hasLength(3));
+    });
+
+    test('a lost arm answer is settled by asking which key is armed', () async {
+      final crypto = opensslCrypto();
+      final msk = await crypto.generateSigningKey('ed25519');
+      final ours = encodeBase64Url(msk.publicKey!);
+      Future<dynamic> arm(
+        Object? armed, {
+        bool replace = false,
+        int late = 0,
+        bool readDown = false,
+      }) {
+        var posts = 0;
+        var gets = 0;
+        final dio = Dio();
+        dio.httpClientAdapter = _ScriptedAdapter((options) async {
+          if (options.method == 'GET') {
+            expect(options.uri.host, 'pubkey.test');
+            expect(options.uri.path, '/v1/msk');
+            expect(options.uri.queryParameters['sha256'], 'ab' * 32);
+            if (readDown) {
+              throw DioException(
+                requestOptions: options,
+                type: DioExceptionType.connectionError,
+              );
+            }
+            return armed == null || gets++ < late
+                ? _jsonError('not_found', status: 404)
+                : _jsonOk({'algorithm': 'ed25519', 'public_key': armed});
+          }
+          posts += 1;
+          if (posts == 1) {
+            throw DioException(
+              requestOptions: options,
+              type: DioExceptionType.receiveTimeout,
+            );
+          }
+          return _jsonError(ErrorCodes.nonceReplayed, status: 401);
+        });
+        final client = PubkeyClient(
+          crypto: crypto,
+          readBaseUrl: 'https://pubkey.test',
+          writeBaseUrl: 'https://api.pubkey.test',
+          dio: dio,
+        );
+        return replace
+            ? client.verifyReplaceForIdentity(
+                identityId: 'ab' * 32,
+                otpGrant: 'grant',
+                mskKey: msk,
+              )
+            : client.verifyEnrollForIdentity(
+                identityId: 'ab' * 32,
+                vaultId: 'cd' * 32,
+                otpGrant: 'grant',
+                mskKey: msk,
+              );
+      }
+
+      for (final replace in [false, true]) {
+        expect(
+          (await arm(ours, replace: replace) as Map)['status'],
+          'armed',
+        );
+        // The server was still working on the lost request.
+        expect(
+          (await arm(ours, replace: replace, late: 2) as Map)['status'],
+          'armed',
+        );
+        // Not known is not the same as not armed.
+        await expectLater(
+          arm(ours, replace: replace, readDown: true),
+          throwsA(
+            isA<PubkeyException>().having(
+              (error) => error.code,
+              'code',
+              ErrorCodes.pubkeyUnreachable,
+            ),
+          ),
+        );
+        for (final other in [null, encodeBase64Url(Uint8List(32))]) {
+          await expectLater(
+            arm(other, replace: replace),
+            throwsA(
+              isA<PubkeyException>().having(
+                (error) => error.code,
+                'code',
+                ErrorCodes.nonceReplayed,
+              ),
+            ),
+          );
+        }
+      }
+    });
 
     test(
       'signed mutate still fails on nonce_replayed without a prior drop',

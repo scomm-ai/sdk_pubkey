@@ -75,6 +75,16 @@ class PubkeyClient {
     return emailSha256Hex(email);
   }
 
+  /// Changes that leave the same result when they are applied twice. Keys with
+  /// a proof are not here: the proof is good for one request only.
+  static const _repeatable = {
+    Operations.retireKey,
+    Operations.activateKey,
+    Operations.revokeKey,
+    Operations.withdrawKey,
+    Operations.updatePreferences,
+  };
+
   Future<dynamic> mutate({
     required String email,
     required String operation,
@@ -84,20 +94,30 @@ class PubkeyClient {
   }) async {
     final target = (baseUrl ?? writeBaseUrl).trim();
     final principal = await _accountPrincipal(email);
-    final envelope = await _signOperation(
-      operation: operation,
-      principal: principal,
-      payload: payload,
-      key: mskKey,
-      version: protocolVersion,
-    );
-    return pubkeyRequest(
-      dio,
-      joinUrl(target, '/v1/mutate'),
-      method: 'POST',
-      body: envelope,
-      reconcileReplayAfterConnectionFailure: true,
-    );
+    Future<dynamic> send() async => pubkeyRequest(
+          dio,
+          joinUrl(target, '/v1/mutate'),
+          method: 'POST',
+          body: await _signOperation(
+            operation: operation,
+            principal: principal,
+            payload: payload,
+            key: mskKey,
+            version: protocolVersion,
+          ),
+        );
+    return _repeatable.contains(operation) ? _signedTwice(send) : send();
+  }
+
+  /// A retry after a lost answer repeats the nonce, and the server refuses it
+  /// whether or not it applied the first request. [send] signs again, once.
+  static Future<dynamic> _signedTwice(Future<dynamic> Function() send) async {
+    try {
+      return await send();
+    } on PubkeyException catch (error) {
+      if (!error.isReplayRejection) rethrow;
+      return send();
+    }
   }
 
   /// This mailbox's own keys and their status (`get_me`).
@@ -162,13 +182,7 @@ class PubkeyClient {
       );
     }
 
-    try {
-      return await ask();
-    } on PubkeyException catch (error) {
-      // A retry after a lost answer repeats the nonce. Reading again is safe.
-      if (!error.isReplayRejection) rethrow;
-      return ask();
-    }
+    return _signedTwice(ask);
   }
 
   Future<dynamic> setKeys({
@@ -281,7 +295,6 @@ class PubkeyClient {
       joinUrl(writeBaseUrl, '/v1/keys/signing'),
       method: 'POST',
       body: envelope,
-      reconcileReplayAfterConnectionFailure: true,
     );
   }
 
@@ -350,7 +363,6 @@ class PubkeyClient {
       joinUrl(writeBaseUrl, '/v1/keys/encryption'),
       method: 'POST',
       body: envelope,
-      reconcileReplayAfterConnectionFailure: true,
     );
   }
 
@@ -522,7 +534,6 @@ class PubkeyClient {
       joinUrl(writeBaseUrl, path),
       method: 'POST',
       body: envelope,
-      reconcileReplayAfterConnectionFailure: true,
     );
   }
 
@@ -537,7 +548,6 @@ class PubkeyClient {
       joinUrl(writeBaseUrl, path),
       method: 'POST',
       body: envelope,
-      reconcileReplayAfterConnectionFailure: true,
     );
   }
 
@@ -718,9 +728,17 @@ class PubkeyClient {
         url,
         method: 'POST',
         body: body,
-        reconcileReplayAfterConnectionFailure: true,
       );
     } on PubkeyException catch (error) {
+      // The grant works once, so a new request cannot tell whether the lost
+      // one armed the key. The directory can.
+      if (error.isReplayRejection && await _isArmed(body)) {
+        return {
+          'identity_id': body['identity_id'],
+          'principal': body['identity_id'],
+          'status': 'armed',
+        };
+      }
       if (error.status == 404 && error.code != ErrorCodes.unknownPrincipal) {
         throw PubkeyException(
           ErrorCodes.directoryUpgradeRequired,
@@ -729,6 +747,31 @@ class PubkeyClient {
         );
       }
       rethrow;
+    }
+  }
+
+  /// True when the directory names the key of this arm request as the
+  /// mailbox's MSK. Asks three times, because the server may still be working
+  /// on the lost request. Throws when it cannot ask.
+  Future<bool> _isArmed(Map<String, dynamic> body) async {
+    final msk = body['msk'] as Map;
+    final url = joinUrl(
+      readBaseUrl,
+      '/v1/msk?sha256=${body['identity_id']}',
+    );
+    for (var left = 2;; left--) {
+      try {
+        final armed = await pubkeyRequest(dio, url);
+        if (armed is Map &&
+            armed['algorithm'] == msk['algorithm'] &&
+            armed['public_key'] == msk['public_key']) {
+          return true;
+        }
+      } on PubkeyException catch (error) {
+        if (error.status != 404) rethrow;
+      }
+      if (left == 0) return false;
+      await Future<void>.delayed(const Duration(seconds: 1));
     }
   }
 
